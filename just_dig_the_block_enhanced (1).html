@@ -1,0 +1,3769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>just dig the block</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-void: #0d0f1d;
+      --panel-bg: #171b31;
+      --panel-dark: #101324;
+      --border-light: #5de4ff;
+      --c-gold: #ffd43b;
+      --c-emerald: #2ee59d;
+      --c-coral: #ff5c77;
+      --c-cyan: #38d9ff;
+      --c-magenta: #e056fd;
+      --c-amber: #ff9f43;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      image-rendering: pixelated;
+    }
+
+    /* Keep every UI string in a deliberately pixel-styled typeface.
+       Press Start 2P remains reserved for the existing arcade display classes. */
+    *, *::before, *::after {
+      font-family: 'VT323', monospace !important;
+      -webkit-font-smoothing: none;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeSpeed;
+    }
+
+    .font-pixel, .px-btn {
+      font-family: 'Press Start 2P', monospace !important;
+    }
+
+    input, button, select, textarea, option {
+      font-family: 'VT323', monospace !important;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-void);
+      color: #f8fafc;
+      font-family: 'VT323', monospace;
+    }
+
+    .font-pixel {
+      font-family: 'Press Start 2P', monospace;
+    }
+
+    .font-vt {
+      font-family: 'VT323', monospace;
+    }
+
+    #game-canvas {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* Undertale-inspired stepped pixel panels (colorful, no blur) */
+    .px-panel {
+      background: var(--panel-bg);
+      border: 4px solid #f8fafc;
+      box-shadow:
+        0 0 0 4px #090b14,
+        inset 0 0 0 3px #2c355c;
+    }
+
+    .px-panel-cyan {
+      background: #121c34;
+      border: 4px solid #38d9ff;
+      box-shadow: 0 0 0 4px #090b14, inset 0 0 0 3px #1e3a5f;
+    }
+
+    .px-panel-gold {
+      background: #1f1a2c;
+      border: 4px solid #ffd43b;
+      box-shadow: 0 0 0 4px #090b14, inset 0 0 0 3px #5c4314;
+    }
+
+    .px-panel-emerald {
+      background: #102424;
+      border: 4px solid #2ee59d;
+      box-shadow: 0 0 0 4px #090b14, inset 0 0 0 3px #145340;
+    }
+
+    .px-panel-fever {
+      background: #241038;
+      border: 4px solid #e056fd;
+      box-shadow: 0 0 0 4px #090b14, 0 0 18px rgba(224, 86, 253, 0.55), inset 0 0 0 3px #5b1b8a;
+    }
+
+    .hud-stripe {
+      position: relative;
+      overflow: hidden;
+    }
+    .hud-stripe::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.04) 0px,
+        rgba(255, 255, 255, 0.04) 6px,
+        transparent 6px,
+        transparent 12px
+      );
+      pointer-events: none;
+    }
+
+    /* Unique pixelated arcade buttons */
+    .px-btn {
+      font-family: 'Press Start 2P', monospace;
+      border: 3px solid #ffffff;
+      box-shadow:
+        0 4px 0 #090b14,
+        inset -3px -3px 0 rgba(0, 0, 0, 0.35),
+        inset 3px 3px 0 rgba(255, 255, 255, 0.25);
+      transition: transform 0.06s steps(2), filter 0.08s;
+      cursor: pointer;
+    }
+    .px-btn:hover:not(:disabled) {
+      filter: brightness(1.14);
+      transform: translateY(-2px);
+    }
+    .px-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow:
+        0 1px 0 #090b14,
+        inset 3px 3px 0 rgba(0, 0, 0, 0.35);
+    }
+    .px-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    .btn-coral { background: #e83b5d; border-color: #ffd6de; color: #fff; }
+    .btn-magenta { background: #a537fd; border-color: #f3d6ff; color: #fff; }
+    .btn-cyan { background: #0099cc; border-color: #c2f3ff; color: #fff; }
+    .btn-amber { background: #f08a18; border-color: #fff0b3; color: #1a1004; }
+    .btn-emerald { background: #14b87a; border-color: #c8ffe8; color: #05261a; }
+    .btn-slate { background: #3b4673; border-color: #cbd5ff; color: #fff; }
+
+    .rgb-text {
+      background: linear-gradient(90deg, #ff4d6d, #ffd43b, #2ee59d, #38d9ff, #e056fd, #ff4d6d);
+      background-size: 300% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: rgbSlide 2.6s steps(12) infinite;
+    }
+    @keyframes rgbSlide {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 300% 50%; }
+    }
+
+    .modal-scroll::-webkit-scrollbar { width: 10px; }
+    .modal-scroll::-webkit-scrollbar-track { background: #0d1020; border-left: 2px solid #2c355c; }
+    .modal-scroll::-webkit-scrollbar-thumb { background: #38d9ff; border: 2px solid #0d1020; }
+
+    @keyframes titleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    .title-float { animation: titleFloat 2.4s steps(6) infinite; }
+
+    /* Mobile Joystick */
+    #joystick-zone {
+      position: fixed;
+      left: 16px;
+      bottom: 88px;
+      width: 112px;
+      height: 112px;
+      background: rgba(16, 19, 36, 0.72);
+      border: 4px solid #38d9ff;
+      box-shadow: 0 0 0 3px #090b14;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 25;
+      touch-action: none;
+    }
+    #joystick-knob {
+      width: 40px;
+      height: 40px;
+      background: #ffd43b;
+      border: 4px solid #ffffff;
+      box-shadow: 0 3px 0 #090b14;
+      pointer-events: none;
+    }
+    @media (pointer: coarse) {
+      #joystick-zone { display: flex; }
+    }
+
+    .px-icon {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+    .px-icon-sm {
+      width: 16px;
+      height: 16px;
+    }
+    .px-icon-lg {
+      width: 28px;
+      height: 28px;
+    }
+  </style>
+</head>
+<body>
+  <!-- MAIN FULL-SCREEN 1,000,000-PIXEL CANVAS -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- TOP HUD -->
+  <div id="save-status" class="fixed bottom-3 right-3 z-30 px-panel px-3 py-1 text-sm text-[#2ee59d] pointer-events-none" aria-live="polite">SAVE: READY</div>
+
+  <header id="hud-top" class="hidden fixed top-3 left-3 right-3 z-20 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+    <!-- Left Stats -->
+    <div class="flex flex-wrap items-center gap-2.5 pointer-events-auto">
+      <div class="px-panel-emerald hud-stripe px-3 py-1.5 flex items-center gap-2">
+        <span id="icon-hud-cash" class="px-icon"></span>
+        <span id="hud-cash" class="text-2xl font-bold text-[#2ee59d] leading-none">0</span>
+      </div>
+
+      <div class="px-panel-gold hud-stripe px-3 py-1.5 flex items-center gap-2.5">
+        <span id="icon-hud-block" class="px-icon"></span>
+        <div class="flex flex-col leading-none">
+          <div class="text-[9px] font-pixel text-[#ffd43b]">MINED</div>
+          <div class="text-lg font-bold text-white">
+            <span id="hud-mined">0</span><span class="text-slate-400">/100,000,000</span>
+            <span id="hud-pct" class="ml-1 text-[#ffd43b]">(0.00%)</span>
+          </div>
+        </div>
+      </div>
+      <div class="px-panel-cyan hud-stripe px-3 py-1.5 flex items-center gap-2.5">
+        <div id="icon-hud-tool" class="w-8 h-8 bg-[#090b14] border-2 border-white/70 p-0.5 shrink-0 flex items-center justify-center"></div>
+        <div class="flex flex-col gap-1">
+          <span id="hud-tool" class="text-lg font-bold text-[#38d9ff] leading-none">Wood Pickaxe</span>
+          <div class="flex items-center gap-2 text-xs font-bold">
+            <span id="hud-stat-chip" class="text-[#ff9f43]">DUR <span id="hud-durability">100%</span></span>
+            <button id="btn-repair-drill" class="hidden px-btn btn-amber px-2 py-0.5 text-[8px]">REPAIR</button>
+            <button id="btn-auto-dig" title="Toggle Auto-Mine (X)" class="px-btn btn-cyan px-2 py-0.5 text-[8px]">AUTO [X]: OFF</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- OP LASER SHOOTER (STARTS $10K, RECHARGES EVERY 5M, STRONGER THE LONGER YOU HOLD IT) -->
+      <div id="hud-laser-box" class="px-panel-cyan hud-stripe px-3 py-1.5 flex items-center gap-2">
+        <button id="btn-laser-fire" title="Fire OP Laser (L)" class="px-btn btn-magenta px-2.5 py-1 text-[9px] leading-none">LASER [L]</button>
+        <div class="flex flex-col leading-none">
+          <div class="text-[8px] font-pixel text-[#38d9ff]">5M CHARGE</div>
+          <div class="w-24 h-3 bg-[#090b14] border-2 border-white/70 overflow-hidden mt-0.5">
+            <div id="hud-laser-fill" class="h-full bg-gradient-to-r from-[#38d9ff] via-[#e056fd] to-[#ffd43b]" style="width:0%"></div>
+          </div>
+        </div>
+        <span id="hud-laser-status" class="text-sm font-bold text-[#ffd43b]">05:00</span>
+        <button id="btn-doom-laser" title="One-Time Doom Laser ($500B)" class="px-btn btn-coral px-2 py-1 text-[8px] leading-none">DOOM</button>
+      </div>
+    </div>
+
+    <!-- Right Zoom, Playtime Timer & Active Potions -->
+    <div class="flex flex-col items-end gap-2 pointer-events-auto">
+      <div class="flex items-center gap-2">
+        <!-- Playtime Countdown Pill -->
+        <button id="btn-hud-playtime" class="px-btn btn-amber px-2.5 py-1.5 flex items-center gap-1.5 text-[10px]">
+          <span id="icon-hud-clock" class="px-icon px-icon-sm"></span>
+          <span id="hud-playtime-timer">05:00</span>
+        </button>
+
+        <!-- Zoom Controls -->
+        <div class="px-panel px-1.5 py-1 flex items-center gap-1">
+          <button id="btn-zoom-out" class="px-btn btn-slate w-7 h-7 flex items-center justify-center text-xs">-</button>
+          <span id="hud-zoom" class="text-sm font-bold text-[#38d9ff] min-w-[44px] text-center">4.0x</span>
+          <button id="btn-zoom-in" class="px-btn btn-slate w-7 h-7 flex items-center justify-center text-xs">+</button>
+          <button id="btn-music" title="Toggle Chill Music" class="px-btn btn-magenta ml-1 px-2 h-7 flex items-center justify-center text-[9px]">BGM</button>
+          <button id="btn-sound" title="Toggle Sound" class="px-btn btn-cyan ml-1 w-7 h-7 flex items-center justify-center"></button>
+        </div>
+      </div>
+      <!-- Active Potion Badges -->
+      <div id="hud-potions" class="flex flex-wrap justify-end gap-1.5"></div>
+      <!-- Combo & Rebirth Pill -->
+      <div class="flex items-center gap-1.5">
+        <div id="hud-combo" class="hidden px-panel-gold px-2.5 py-1 text-sm font-bold text-[#ffd43b]">COMBO x1.0</div>
+        <div id="hud-rebirth" class="hidden px-panel px-2.5 py-1 text-sm font-bold text-[#e056fd]" style="border-color:#e056fd">RB 0</div>
+      </div>
+    </div>
+
+    <!-- LIVE MINIMAP RADAR -->
+    <div id="hud-minimap" class="pointer-events-auto fixed top-20 right-3 px-panel p-1.5 hidden sm:block" style="border-color:#38d9ff">
+      <div class="flex items-center justify-between text-[8px] font-pixel text-[#38d9ff] mb-1 px-0.5">
+        <span>RADAR</span>
+        <span id="radar-coords">500,500</span>
+      </div>
+      <canvas id="minimap-canvas" width="96" height="96" class="block bg-[#090b14] border-2 border-[#2c355c]"></canvas>
+    </div>
+  </header>
+
+  <!-- MOBILE VIRTUAL JOYSTICK -->
+  <div id="joystick-zone">
+    <div id="joystick-knob"></div>
+  </div>
+
+  <!-- LEFT SIDE: BACK TO BASE BUTTON -->
+  <div id="hud-base-left" class="hidden fixed left-3 top-1/2 -translate-y-1/2 z-20 pointer-events-auto">
+    <button id="btn-back-to-base" class="px-btn btn-cyan px-3 py-2.5 text-[10px] leading-tight text-center">
+      BACK TO<br/>BASE
+    </button>
+  </div>
+
+  <!-- RIGHT MIDDLE: DURABILITY OR FUEL PANEL -->
+  <aside id="hud-fuel-dur-right" class="hidden fixed right-3 top-1/2 -translate-y-1/2 z-20 px-panel-cyan p-2.5 w-40 space-y-2 pointer-events-auto">
+    <div class="font-pixel text-[8px] text-[#38d9ff] tracking-wide">BASE STATUS</div>
+    <div id="panel-dur-wrap">
+      <div class="flex justify-between text-xs font-bold">
+        <span class="text-[#ff9f43]">DURABILITY</span>
+        <span id="panel-durability" class="text-white">100%</span>
+      </div>
+      <div class="w-full h-3 bg-[#090b14] border-2 border-white/70 overflow-hidden mt-0.5">
+        <div id="panel-durability-fill" class="h-full bg-[#ff9f43]" style="width:100%"></div>
+      </div>
+      <button id="btn-panel-repair" class="hidden px-btn btn-amber w-full py-1 text-[8px] mt-1.5">REPAIR GAME</button>
+    </div>
+    <div id="panel-fuel-wrap" class="hidden">
+      <div class="flex justify-between text-xs font-bold">
+        <span class="text-[#2ee59d]">FUEL</span>
+        <span id="panel-fuel" class="text-white">100%</span>
+      </div>
+      <div class="w-full h-3 bg-[#090b14] border-2 border-white/70 overflow-hidden mt-0.5">
+        <div id="panel-fuel-fill" class="h-full bg-[#2ee59d]" style="width:100%"></div>
+      </div>
+    </div>
+    <div id="panel-base-state" class="text-[11px] font-bold text-[#ffd43b] text-center">FIELD</div>
+  </aside>
+
+  <!-- BOTTOM ACTION DOCK -->
+  <nav id="hud-dock" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-20 px-panel px-2 py-1.5 flex flex-nowrap lg:flex-nowrap flex-wrap justify-center items-center gap-1 max-w-[98vw] max-h-[84px] overflow-hidden">
+    <button data-modal="shop" class="dock-btn px-btn btn-coral px-2 py-1.5 text-[8px] flex items-center gap-1 shrink-0">
+      <span id="icon-dock-pick" class="px-icon px-icon-sm"></span>
+      <span class="hidden xl:inline">PICKS</span>
+    </button>
+    <button data-modal="tools" class="dock-btn px-btn btn-coral px-2 py-1.5 text-[8px] flex items-center gap-1 shrink-0">
+      <span id="icon-dock-tools" class="px-icon px-icon-sm"></span>
+      <span class="hidden xl:inline">TOOLS</span>
+    </button>
+    <button data-modal="lasers" class="dock-btn px-btn btn-magenta px-2 py-1.5 text-[8px] flex items-center gap-1 shrink-0">
+      <span id="icon-dock-laser" class="px-icon px-icon-sm"></span>
+      <span class="hidden xl:inline">LASERS</span>
+    </button>
+    <button id="btn-nuke" class="px-btn btn-coral px-2 py-1.5 text-[8px] flex items-center gap-1 shrink-0">
+      <span id="icon-dock-nuke" class="px-icon px-icon-sm"></span>
+      <span class="hidden xl:inline">NUKE</span>
+    </button>
+    <button data-modal="drills" id="btn-auto-drill" class="dock-btn px-btn btn-amber px-2 py-1.5 text-[8px] flex items-center gap-1 shrink-0" title="Open Drills Store or deploy Auto-Drill">
+      <span id="icon-dock-drill" class="px-icon px-icon-sm"></span>
+      <span id="hud-auto-drill-label" class="hidden xl:inline">DRILLS</span>
+    </button>
+    <button data-modal="potions" class="dock-btn px-btn btn-magenta px-2 py-1.5 text-[8px] flex items-center gap-1 shrink-0">
+      <span id="icon-dock-potion" class="px-icon px-icon-sm"></span>
+      <span class="hidden xl:inline">POTIONS</span>
+    </button>
+    <button data-modal="quests" class="dock-btn px-btn btn-cyan px-2 py-1.5 text-[8px] flex items-center gap-1 relative shrink-0">
+      <span id="icon-dock-quest" class="px-icon px-icon-sm"></span>
+      <span class="hidden xl:inline">QUESTS</span>
+      <span id="badge-quests" class="hidden absolute -top-2 -right-2 w-4 h-4 bg-[#ff5c77] border-2 border-white text-white text-[8px] font-pixel flex items-center justify-center">!</span>
+    </button>
+    <button data-modal="daily" class="dock-btn px-btn btn-amber px-2 py-1.5 text-[8px] flex items-center gap-1 relative shrink-0">
+      <span id="icon-dock-daily" class="px-icon px-icon-sm"></span>
+      <span class="hidden xl:inline">DAILY</span>
+      <span id="badge-daily" class="hidden absolute -top-2 -right-2 w-4 h-4 bg-[#2ee59d] border-2 border-white text-[#05261a] text-[8px] font-pixel flex items-center justify-center">!</span>
+    </button>
+    <button data-modal="playtime" class="dock-btn px-btn btn-emerald px-2 py-1.5 text-[8px] flex items-center gap-1 relative shrink-0">
+      <span id="icon-dock-playtime" class="px-icon px-icon-sm"></span>
+      <span class="hidden xl:inline">GIFTS</span>
+      <span id="badge-playtime" class="hidden absolute -top-2 -right-2 w-4 h-4 bg-[#ffd43b] border-2 border-white text-[#1a1004] text-[8px] font-pixel flex items-center justify-center">!</span>
+    </button>
+    <button data-modal="expeditions" class="dock-btn px-btn btn-cyan px-2 py-1.5 text-[8px] flex items-center gap-1 shrink-0" title="Caves (10k) & Zelda Villages (50k)">
+      <span>REALMS</span>
+    </button>
+    <button id="btn-rebirth" class="px-btn btn-magenta px-2 py-1.5 text-[8px] flex items-center gap-1 shrink-0" title="Rebirth for permanent multiplier">
+      <span>RB</span>
+    </button>
+    <button id="btn-best-upgrade" class="px-btn btn-emerald px-2 py-1.5 text-[8px] flex items-center gap-1 shrink-0" title="Quick-buy best affordable Pickaxe or Drill">
+      <span>BEST</span>
+    </button>
+    <button data-modal="updates" class="dock-btn px-btn btn-amber px-2 py-1.5 text-[8px] flex items-center gap-1 shrink-0" title="Update Logs & Codes">
+      <span>LOGS</span>
+    </button>
+    <button data-modal="menu" class="dock-btn px-btn btn-slate px-2 py-1.5 text-[8px] flex items-center justify-center shrink-0">
+      <span id="icon-dock-menu" class="px-icon px-icon-sm"></span>
+    </button>
+  </nav>
+
+  <!-- LABELED DOCK BUTTON STRIP (NAMES UNDER BUTTONS) -->
+  <div id="hud-dock-labels" class="hidden fixed bottom-0 left-1/2 -translate-x-1/2 z-20 flex flex-nowrap items-center gap-1 px-2 pointer-events-none">
+    <span class="text-[9px] font-pixel text-[#cbd5e1] w-11 text-center truncate">PICKS</span>
+    <span class="text-[9px] font-pixel text-[#cbd5e1] w-11 text-center truncate">TOOLS</span>
+    <span class="text-[9px] font-pixel text-[#cbd5e1] w-12 text-center truncate">LASERS</span>
+    <span class="text-[9px] font-pixel text-[#cbd5e1] w-10 text-center truncate">NUKE</span>
+    <span class="text-[9px] font-pixel text-[#cbd5e1] w-12 text-center truncate">DRILLS</span>
+    <span class="text-[9px] font-pixel text-[#cbd5e1] w-14 text-center truncate">POTIONS</span>
+    <span class="text-[9px] font-pixel text-[#cbd5e1] w-12 text-center truncate">QUESTS</span>
+    <span class="text-[9px] font-pixel text-[#cbd5e1] w-11 text-center truncate">DAILY</span>
+    <span class="text-[9px] font-pixel text-[#cbd5e1] w-10 text-center truncate">GIFTS</span>
+    <span class="text-[9px] font-pixel text-[#cbd5e1] w-12 text-center truncate">REALMS</span>
+    <span class="text-[9px] font-pixel text-[#cbd5e1] w-8 text-center truncate">RB</span>
+    <span class="text-[9px] font-pixel text-[#cbd5e1] w-10 text-center truncate">BEST</span>
+    <span class="text-[9px] font-pixel text-[#cbd5e1] w-11 text-center truncate">LOGS</span>
+    <span class="text-[9px] font-pixel text-[#cbd5e1] w-10 text-center truncate">MENU</span>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-40 px-panel-gold px-4 py-2 text-lg font-bold text-[#ffd43b] pointer-events-none"></div>
+
+  <!-- START / TITLE SCREEN OVERLAY -->
+  <div id="title-screen" class="fixed inset-0 z-30 flex flex-col items-center justify-center p-4 bg-[#090b14]/75">
+    <div class="text-center space-y-5 max-w-xl w-full">
+      <div class="title-float inline-block">
+        <div class="font-pixel text-[10px] sm:text-xs tracking-[0.2em] text-[#38d9ff] mb-3">100,000,000 PIXEL MINING SANDBOX</div>
+        <h1 class="font-pixel text-2xl sm:text-4xl leading-snug text-white drop-shadow-[0_6px_0_#a537fd]">
+          just dig<br/><span class="rgb-text">the block</span>
+        </h1>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+        <button id="btn-play" class="px-btn btn-emerald w-full sm:w-auto text-sm sm:text-base px-10 py-4 flex items-center justify-center gap-3">
+          <span id="icon-title-play" class="px-icon"></span>
+          PLAY
+        </button>
+        <button id="btn-title-daily" class="px-btn btn-amber w-full sm:w-auto text-xs px-6 py-4 flex items-center justify-center gap-2">
+          <span id="icon-title-daily" class="px-icon"></span>
+          DAILY
+        </button>
+      </div>
+
+      <div class="px-panel-cyan p-4 text-left mx-auto max-w-md space-y-2 text-lg">
+        <div class="font-pixel text-[10px] text-[#ffd43b] mb-2">HOW TO PLAY</div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2 py-0.5 bg-[#0d1020] border-2 border-[#38d9ff] text-sm font-pixel text-[9px]">WASD / ARROWS</span>
+          <span>Move the ball</span>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2 py-0.5 bg-[#0d1020] border-2 border-[#ff5c77] text-sm font-pixel text-[9px]">CLICK / SPACE</span>
+          <span>Swing pickaxe</span>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2 py-0.5 bg-[#0d1020] border-2 border-[#ffd43b] text-sm font-pixel text-[9px]">SCROLL / + -</span>
+          <span>Zoom 1M pixels</span>
+        </div>
+        <div class="pt-2 border-t-2 border-[#2c355c] text-base text-[#cbd5e1]">
+          Unmined pixels are <span class="text-[#ff5c77] font-bold">SOLID</span>! Mine your way out to find:
+        </div>
+        <div class="flex flex-wrap gap-1.5 text-sm font-bold">
+          <span class="px-2 py-0.5 bg-[#1b2238] border-2 border-[#cbd5e1] text-[#e2e8f0]">Silver $5</span>
+          <span class="px-2 py-0.5 bg-[#2a2110] border-2 border-[#ffd43b] text-[#ffd43b]">Gold $15</span>
+          <span class="px-2 py-0.5 bg-[#102920] border-2 border-[#2ee59d] text-[#2ee59d]">Emerald $40</span>
+          <span class="px-2 py-0.5 bg-[#10253a] border-2 border-[#38d9ff] text-[#38d9ff]">Diamond $100</span>
+          <span class="px-2 py-0.5 bg-[#2e1020] border-2 border-[#ff5c77] text-[#ff5c77]">Ruby $250</span>
+          <span class="px-2 py-0.5 bg-[#271038] border-2 border-[#e056fd] text-[#e056fd]">Amethyst $500</span>
+          <span class="px-2 py-0.5 bg-[#171b31] border-2 border-white rgb-text">RGB $1,000</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL OVERLAY -->
+  <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-[#090b14]/80 flex items-center justify-center p-3 sm:p-5">
+    <div class="px-panel w-full max-w-2xl max-h-[86vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b-4 border-[#f8fafc] bg-[#101324]">
+        <h2 id="modal-title" class="font-pixel text-xs sm:text-sm text-[#ffd43b] tracking-wide">SHOP</h2>
+        <button id="modal-close" class="px-btn btn-coral w-8 h-8 flex items-center justify-center text-xs">X</button>
+      </div>
+      <div id="modal-body" class="p-4 overflow-y-auto modal-scroll space-y-2.5 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- FIX: Ensure gameStarted & world canvas render immediately behind UI -->
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const titleScreen = document.getElementById('title-screen');
+      if (titleScreen && titleScreen.classList.contains('hidden')) {
+        gameStarted = true;
+      }
+    });
+    window.addEventListener('error', (ev) => {
+      const el = document.getElementById('toast');
+      if (el) {
+        el.textContent = `ERR: ${ev.message || 'Script error'}`;
+        el.classList.remove('hidden');
+      }
+    });
+  </script>
+
+  <script>
+    /*************************************************************************
+     * MINE EVERY PIXEL - 100,000,000 PIXEL COLLISION MINING ENGINE
+     *************************************************************************/
+    const WORLD_GRID = 10000; // 10,000 x 10,000 = 100,000,000 pixels
+    const GRID = 1000;        // Active 1,000 x 1,000 local pixel window centered on world
+    const TOTAL_PIXELS = WORLD_GRID * WORLD_GRID; // 100,000,000
+    const SAVE_KEY = 'mine_every_pixel_v2';
+    // Auto-drill bot pricing: first bot costs $25,000; each additional bot costs 2.5x more.
+    const AUTO_DRILL_COST_BASE = 25000;
+    const AUTO_DRILL_COST_SCALE = 2.5;
+    const BASE_X = Math.floor(WORLD_GRID / 2);
+    const BASE_Y = Math.floor(WORLD_GRID / 2);
+    const WINDOW_OFFSET_X = BASE_X - Math.floor(GRID / 2);
+    const WINDOW_OFFSET_Y = BASE_Y - Math.floor(GRID / 2);
+
+    // Pixel Tiers: 0=mined(walkable), 1=stone($1), 2=silver($5), 3=gold($15), 4=emerald($40), 5=diamond($100), 6=ruby($250), 7=amethyst($500), 8=RGB($1000)
+    const TIER_VALUES = [0, 1, 5, 15, 40, 100, 250, 500, 1000];
+    const TIER_NAMES  = ['Floor', 'Stone', 'Silver', 'Gold', 'Emerald', 'Diamond', 'Ruby', 'Amethyst', 'RGB Pixel'];
+    const TIER_COLORS = [
+      [20, 24, 42],     // 0: Walkable mined floor
+      [64, 78, 112],    // 1: Stone
+      [212, 224, 242],  // 2: Silver
+      [255, 212, 59],   // 3: Gold
+      [46, 229, 157],   // 4: Emerald
+      [56, 217, 255],   // 5: Diamond
+      [255, 77, 109],   // 6: Ruby
+      [210, 92, 255],   // 7: Amethyst
+      [255, 60, 120],   // 8: RGB (animated)
+    ];
+
+    const PICKAXES = [
+      { id: 0, name: 'Wood Pickaxe',     cost: 0,       radius: 2.2, range: 6.5,  cooldown: 0.34, durability: 220,    color: '#c48a47', handle: '#7a4b21', desc: 'Sturdy timber starter pickaxe.' },
+      { id: 1, name: 'Stone Pickaxe',    cost: 120,     radius: 3.0, range: 8.5,  cooldown: 0.29, durability: 500,    color: '#94a3b8', handle: '#7a4b21', desc: 'Chipped stone head for faster digs.' },
+      { id: 2, name: 'Iron Pickaxe',     cost: 650,     radius: 4.0, range: 10.5, cooldown: 0.25, durability: 1100,   color: '#e2e8f0', handle: '#8b5a2b', desc: 'Forged iron edge slices dense rock.' },
+      { id: 3, name: 'Gold Pickaxe',     cost: 2800,    radius: 5.4, range: 13.0, cooldown: 0.21, durability: 2400,   color: '#ffd43b', handle: '#a0522d', desc: 'Gleaming gold swings rapidly.' },
+      { id: 4, name: 'Diamond Pickaxe',  cost: 11000,   radius: 7.2, range: 16.0, cooldown: 0.18, durability: 5200,   color: '#38d9ff', handle: '#475569', desc: 'Crystalline tip carves wide tunnels.' },
+      { id: 5, name: 'Emerald Pickaxe',  cost: 42000,   radius: 9.5, range: 19.5, cooldown: 0.15, durability: 11000,  color: '#2ee59d', handle: '#1e3a34', desc: 'Energized gem swings with huge arc.' },
+      { id: 6, name: 'Obsidian Pickaxe', cost: 150000,  radius: 12.5,range: 24.0, cooldown: 0.13, durability: 24000,  color: '#a55eea', handle: '#2d1b4e', desc: 'Volcanic glass shatters ore veins.' },
+      { id: 7, name: 'Plasma Pickaxe',   cost: 550000,  radius: 16.5,range: 29.0, cooldown: 0.11, durability: 52000,  color: '#ff5c77', handle: '#1e293b', desc: 'Superheated blade clears chambers.' },
+      { id: 8, name: 'RGB Void Pickaxe', cost: 2000000, radius: 22.0,range: 36.0, cooldown: 0.09, durability: 120000, color: 'rgb',     handle: '#0f172a', desc: 'Ultimate rainbow pixel breaker!' },
+      { id: 9, name: 'Plasma Pickaxe X', cost: 25000000000, radius: 34.0, range: 54.0, cooldown: 0.05, durability: 999999, color: '#ff2a85', handle: '#2b0938', desc: 'Final Plasma stage! Colossal arc & insane speed.' },
+    ];
+
+    const DRILLS = [
+      { id: 0, name: 'Copper Hand Drill',   cost: 5000,    radius: 2.6,  range: 7.5,  cooldown: 0.14, durability: 1400,   color: '#f97316', body: '#7c2d12', desc: 'Fast single-stream bore for early tunnels.' },
+      { id: 1, name: 'Iron Jackhammer',     cost: 18000,   radius: 3.8,  range: 9.5,  cooldown: 0.10, durability: 3200,   color: '#cbd5e1', body: '#475569', desc: '2x speed pounding head with wider tunnel.' },
+      { id: 2, name: 'Steam Tunnel Drill',  cost: 65000,   radius: 5.5,  range: 12.0, cooldown: 0.075,durability: 7500,   color: '#ffd43b', body: '#92400e', desc: '3x speed pressurized 5.5px bore radius.' },
+      { id: 3, name: 'Cobalt Core Drill',   cost: 240000,  radius: 8.2,  range: 15.5, cooldown: 0.055,durability: 17000,  color: '#38d9ff', body: '#1e3a5f', desc: '5x speed industrial 8px core boring.' },
+      { id: 4, name: 'Diamond Laser Drill', cost: 850000,  radius: 12.0, range: 20.0, cooldown: 0.04, durability: 38000,  color: '#2ee59d', body: '#064e3b', desc: '8x speed crystalline 12px laser bore.' },
+      { id: 5, name: 'RGB Omega Drill',     cost: 3500000, radius: 18.0, range: 27.0, cooldown: 0.025,durability: 90000,  color: 'rgb',     body: '#3b0764', desc: '15x speed 18px bore with rainbow sparks!' },
+      { id: 6, name: 'Plasma Drill',        cost: 40000000000, radius: 28.0, range: 42.0, cooldown: 0.015, durability: 999999, color: '#ff2a85', body: '#240046', desc: 'Final Plasma stage! Vaporizes walls on contact.' },
+    ];
+
+    const TORCH_ITEMS = [
+      { id: 'torch_1', level: 1, name: 'Pocket Torch',      cost: 350,  radius: 55,  color: '#ff9f43', desc: 'Lights up a small circle at night.' },
+      { id: 'torch_2', level: 2, name: 'Miner Flood Torch', cost: 1600, radius: 105, color: '#ffd43b', desc: 'Brighter night radius around your ball.' },
+      { id: 'torch_3', level: 3, name: 'Sunfire Beacon',    cost: 6500, radius: 175, color: '#fef08a', desc: 'Huge night illumination aura.' },
+    ];
+
+    const LASER_SHOOTERS = [
+      { id: 0, name: 'Pulse Laser Shooter',   cost: 10000,   beamWidth: 5.5,  length: 140, color: '#38d9ff', cashMult: 2.5, desc: 'OP 5m beam! Gets wider & stronger the longer you own it.' },
+      { id: 1, name: 'Plasma Rail Shooter',   cost: 75000,   beamWidth: 9.0,  length: 220, color: '#e056fd', cashMult: 4.0, desc: 'Melts massive corridors & stacks longevity power.' },
+      { id: 2, name: 'Solar Nova Shooter',    cost: 450000,  beamWidth: 14.0, length: 340, color: '#ffd43b', cashMult: 6.5, desc: 'Blinding super-beam with huge ore payouts.' },
+      { id: 3, name: 'RGB God Laser Shooter', cost: 2500000, beamWidth: 22.0, length: 520, color: 'rgb',     cashMult: 10.0,desc: 'INSANE rainbow obliterator scaling forever with time!' },
+      { id: 4, name: 'Plasma Laser Shooter',  cost: 100000000000, beamWidth: 48.0, length: 1200, color: '#ff2a85', cashMult: 25.0, desc: 'Final Plasma stage! Planet-splitting beam.' },
+    ];
+
+    const LASER_GUNS = [
+      { id: 0, name: 'Scout Laser Gun',    cost: 2500,    radius: 4.2,  range: 24, cooldown: 0.12, color: '#38d9ff', desc: 'Rapid pixel-carving sidearm for mid-tier walls.' },
+      { id: 1, name: 'Twin Ion Gun',       cost: 18000,   radius: 6.8,  range: 34, cooldown: 0.09, color: '#2ee59d', desc: 'High-energy ion blasts chew through ore clusters.' },
+      { id: 2, name: 'Hyper Beam Rifle',   cost: 95000,   radius: 10.5, range: 48, cooldown: 0.07, color: '#ffd43b', desc: 'Focused lance pierces deep into unmined rock.' },
+      { id: 3, name: 'RGB Annihilator',    cost: 650000,  radius: 16.0, range: 68, cooldown: 0.05, color: 'rgb',     desc: 'Continuous rainbow laser gun with huge radius.' },
+      { id: 4, name: 'Plasma Laser Gun',   cost: 50000000000, radius: 26.0, range: 96, cooldown: 0.025, color: '#ff2a85', desc: 'Final Plasma stage! Relentless superheated lance.' },
+    ];
+
+    const DOOM_LASER_COST = 500000000000; // 500 billion ("500illio")
+    const DOOM_LASER_WIDTH = 500;
+    const UPDATE_LOGS = [
+      {
+        version: 'v1.4.0',
+        tag: 'LATEST',
+        color: '#2ee59d',
+        items: [
+          'Added Update Logs & Codes modal (LOGS button on the dock).',
+          'Added secret code GRIEF: No laser cooldown, ALL tools/drills/lasers/torches, and infinite money.',
+          'Added public promo codes: PIXEL10K, DRILLTIME, RGBVOID.',
+        ],
+      },
+      {
+        version: 'v1.3.0',
+        tag: 'REALMS',
+        color: '#38d9ff',
+        items: [
+          'Expanded 100M pixel grid landmarks with Caves, Ruins, Spires, and Zelda Villages.',
+          'Added torch illumination anchored directly to the player ball during night cycles.',
+        ],
+      },
+      {
+        version: 'v1.2.0',
+        tag: 'LASERS',
+        color: '#e056fd',
+        items: [
+          'Added 5-minute OP Laser Shooters with longevity scaling & equippable Laser Guns.',
+          'Added Fisch-style repair minigame for drills and Nuke detonation ($100k).',
+        ],
+      },
+    ];
+
+    const PUBLIC_CODES = {
+      PIXEL10K: { cash: 10000, desc: '+$10,000 starter cash' },
+      DRILLTIME: { cash: 25000, potion: 'haste', desc: '+$25,000 & Haste Swing potion' },
+      RGBVOID: { cash: 100000, potion: 'cash2x', desc: '+$100,000 & 2x Cash potion' },
+    };
+
+    // 100M-pixel scale landmarks mapped cleanly into the active 1,000x1,000 mining window
+    const WORLD_LANDMARKS = [
+      { id: 'cave_n',      kind: 'cave',    name: 'Echo Cavern',      distLabel: '100M Grid N',   x: 500, y: 120, color: '#38bdf8', cashMult: 2.2,  clearedGoal: 2500 },
+      { id: 'cave_e',      kind: 'cave',    name: 'Magma Grotto',     distLabel: '100M Grid E',   x: 880, y: 500, color: '#ff5c77', cashMult: 2.5,  clearedGoal: 4000 },
+      { id: 'cave_nw',     kind: 'cave',    name: 'Frostbite Trench', distLabel: '100M Grid NW',  x: 180, y: 180, color: '#7dd3fc', cashMult: 2.8,  clearedGoal: 5000 },
+      { id: 'cave_ne',     kind: 'cave',    name: 'Quartz Vault',     distLabel: '100M Grid NE',  x: 820, y: 190, color: '#c084fc', cashMult: 3.1,  clearedGoal: 6000 },
+      { id: 'cave_sw',     kind: 'cave',    name: 'Abyssal Rift',     distLabel: '100M Grid SW',  x: 190, y: 820, color: '#fb7185', cashMult: 3.4,  clearedGoal: 7500 },
+      { id: 'cave_se',     kind: 'cave',    name: 'Obsidian Foundry', distLabel: '100M Grid SE',  x: 820, y: 820, color: '#f59e0b', cashMult: 3.8,  clearedGoal: 9000 },
+      { id: 'cave_w',      kind: 'cave',    name: 'Prism Sinkhole',   distLabel: '100M Grid W',   x: 295, y: 500, color: '#34d399', cashMult: 4.1,  clearedGoal: 10500 },
+      { id: 'cave_s',      kind: 'cave',    name: 'Cinder Chasm',     distLabel: '100M Grid S',   x: 500, y: 705, color: '#f97316', cashMult: 4.4,  clearedGoal: 12000 },
+      { id: 'village_w',   kind: 'village', name: 'Hyrule Outpost',   distLabel: '100M Grid W',   x: 90,  y: 500, color: '#2ee59d', npc: 'Elder Linkon',  dialogue: 'The 100M grid hums beneath the stone. Bring me 15,000 mined pixels and 5 RGB pixels to earn the Master Triforce Pick.', questDesc: 'Mine 15,000 pixels & 5 RGB pixels', rewardTool: 'Master Triforce Pick', rewardRad: 28, rewardCd: 0.07 },
+      { id: 'village_s',   kind: 'village', name: 'Kokiri Shrine',    distLabel: '100M Grid S',   x: 500, y: 910, color: '#ffd43b', npc: 'Smith Goronax', dialogue: 'My anvil only wakes for true grinders. Reach 30,000 mined pixels and 1 Rebirth for the Goddess Bore Drill.', questDesc: 'Mine 30,000 pixels & 1 Rebirth',  rewardTool: 'Goddess Bore Drill',   rewardRad: 34, rewardCd: 0.02 },
+      { id: 'village_e',   kind: 'village', name: 'Gerudo Bazaar',    distLabel: '100M Grid E',   x: 935, y: 500, color: '#fb923c', npc: 'Merchant Zara', dialogue: 'Desert glass cuts like light. Mine 75,000 pixels and 500 rare ores for the Mirage Twin Drill.', questDesc: 'Mine 75,000 pixels & 500 rare ores', rewardTool: 'Mirage Twin Drill', rewardRad: 30, rewardCd: 0.025 },
+      { id: 'ruins_n',     kind: 'ruins',   name: 'Kakariko Ruins',   distLabel: '100M Grid N',   x: 500, y: 65,  color: '#a3e635', npc: 'Archivist Impa', dialogue: 'Old carvings speak of prismatic cores. Mine 120,000 pixels and 15 RGB pixels for the Chronos Pickaxe.', desc: 'Ancient stone arches & rare ore veins' },
+      { id: 'ruins_sw',    kind: 'ruins',   name: 'Temple of Echoes', distLabel: '100M Grid SW',  x: 110, y: 905, color: '#818cf8', desc: 'Sunken colonnade rich in amethyst' },
+      { id: 'spire_ne',    kind: 'spire',   name: 'Zora Sanctum',     distLabel: '100M Grid NE',  x: 760, y: 340, color: '#22d3ee', npc: 'Oracle Mipha', dialogue: 'The tide rewards steady hands. Reach 200,000 mined pixels and 2 Rebirths to claim the Tidal Lance Drill.', desc: 'Crystal fountain sanctuary' },
+      { id: 'spire_nw',    kind: 'spire',   name: 'Skyward Spire',    distLabel: '100M Grid NW',  x: 240, y: 340, color: '#e879f9', desc: 'High-altitude beacon tower' },
+      { id: 'spire_se',    kind: 'spire',   name: 'Astral Obelisk',   distLabel: '100M Grid SE',  x: 915, y: 915, color: '#f472b6', desc: 'Outer-rim starlight relay' },
+      { id: 'village_lake', kind: 'village', name: 'Lanayru Lakeside', distLabel: '100M Grid NE', x: 690, y: 115, color: '#38d9ff', npc: 'Mira the Tidekeeper', dialogue: 'The lake remembers every brave miner. Bring me 250,000 mined pixels and 25 RGB ores to earn the Tidemender Relic.', questDesc: 'Mine 250,000 pixels & 25 RGB ores', rewardTool: 'Tidemender Relic', rewardRad: 39, rewardCd: 0.045 },
+      { id: 'village_woods', kind: 'village', name: 'Faron Timberstead', distLabel: '100M Grid SW', x: 315, y: 745, color: '#86efac', npc: 'Tavi the Woodkeeper', dialogue: 'The old forest paths are buried. Prove your skill with 400,000 mined pixels and 1,000 rare ores to earn the Grovebreaker Pick.', questDesc: 'Mine 400,000 pixels & 1,000 rare ores', rewardTool: 'Grovebreaker Pick', rewardRad: 43, rewardCd: 0.04 },
+
+    ];
+
+    const NPC_QUESTS = [
+      {
+        id: 'zelda_elder',
+        villageId: 'village_w',
+        npc: 'Elder Linkon',
+        title: 'Blade of 100,000,000 Pixels',
+        dialogue: '“The 100M grid hums beneath the stone. Mine 15,000 pixels AND 5 RGB pixels to claim the Master Triforce Pick.”',
+        desc: 'Mine 15,000 pixels AND 5 RGB pixels (hard).',
+        rewardName: 'Master Triforce Pick',
+        rewardRadius: 28,
+        rewardRange: 44,
+        rewardCooldown: 0.07,
+        rewardDurability: 260000,
+        rewardColor: 'rgb',
+        check: s => s.mined >= 15000 && s.rgbMined >= 5,
+      },
+      {
+        id: 'zelda_smith',
+        villageId: 'village_s',
+        npc: 'Smith Goronax',
+        title: 'Forge of the Ancient Core',
+        dialogue: '“My anvil only wakes for true grinders. Reach 30,000 mined pixels AND 1 Rebirth for the Goddess Bore Drill.”',
+        desc: 'Mine 30,000 pixels AND 1 Rebirth (very hard).',
+        rewardName: 'Goddess Bore Drill',
+        rewardRadius: 34,
+        rewardRange: 48,
+        rewardCooldown: 0.02,
+        rewardDurability: 400000,
+        rewardColor: '#ffd43b',
+        check: s => s.mined >= 30000 && s.rebirths >= 1,
+      },
+      {
+        id: 'gerudo_zara',
+        villageId: 'village_e',
+        npc: 'Merchant Zara',
+        title: 'Sandglass Bore Contract',
+        dialogue: '“Caravans pay top coin for deep veins. Mine 75,000 pixels AND 500 rare ores for the Mirage Twin Drill.”',
+        desc: 'Mine 75,000 pixels AND 500 rare ores.',
+        rewardName: 'Mirage Twin Drill',
+        rewardRadius: 30,
+        rewardRange: 46,
+        rewardCooldown: 0.025,
+        rewardDurability: 350000,
+        rewardColor: '#fb923c',
+        check: s => s.mined >= 75000 && s.rareMined >= 500,
+      },
+      {
+        id: 'ruins_impa',
+        villageId: 'ruins_n',
+        npc: 'Archivist Impa',
+        title: 'Chronos Vein Tablet',
+        dialogue: '“The tablets foretell a rainbow fracture. Mine 120,000 pixels AND 15 RGB pixels for the Chronos Pickaxe.”',
+        desc: 'Mine 120,000 pixels AND 15 RGB pixels.',
+        rewardName: 'Chronos Pickaxe',
+        rewardRadius: 36,
+        rewardRange: 54,
+        rewardCooldown: 0.05,
+        rewardDurability: 520000,
+        rewardColor: '#a3e635',
+        check: s => s.mined >= 120000 && s.rgbMined >= 15,
+      },
+      {
+        id: 'spire_mipha',
+        villageId: 'spire_ne',
+        npc: 'Oracle Mipha',
+        title: 'Tidal Sanctum Oath',
+        dialogue: '“Channel the sanctuary current. Reach 200,000 mined pixels AND 2 Rebirths for the Tidal Lance Drill.”',
+        desc: 'Mine 200,000 pixels AND 2 Rebirths.',
+        rewardName: 'Tidal Lance Drill',
+        rewardRadius: 42,
+        rewardRange: 60,
+        rewardCooldown: 0.018,
+        rewardDurability: 750000,
+        rewardColor: '#22d3ee',
+        check: s => s.mined >= 200000 && s.rebirths >= 2,
+      },
+      {
+        id: 'lanayru_mira',
+        villageId: 'village_lake',
+        npc: 'Mira the Tidekeeper',
+        title: 'Memory of the Deep',
+        dialogue: '“The lake remembers every brave miner. Bring 250,000 mined pixels and 25 RGB ores to awaken the Tidemender Relic.”',
+        desc: 'Mine 250,000 pixels AND 25 RGB ores.',
+        rewardName: 'Tidemender Relic',
+        rewardRadius: 39,
+        rewardRange: 58,
+        rewardCooldown: 0.045,
+        rewardDurability: 620000,
+        rewardColor: '#38d9ff',
+        check: st => st.mined >= 250000 && st.rgbMined >= 25,
+      },
+      {
+        id: 'faron_tavi',
+        villageId: 'village_woods',
+        npc: 'Tavi the Woodkeeper',
+        title: 'Roots Beneath the Stone',
+        dialogue: '“The old forest paths are buried. Prove your skill with 400,000 mined pixels and 1,000 rare ores to earn the Grovebreaker Pick.”',
+        desc: 'Mine 400,000 pixels AND 1,000 rare ores.',
+        rewardName: 'Grovebreaker Pick',
+        rewardRadius: 43,
+        rewardRange: 62,
+        rewardCooldown: 0.04,
+        rewardDurability: 800000,
+        rewardColor: '#86efac',
+        check: st => st.mined >= 400000 && st.rareMined >= 1000,
+      },
+      {
+        id: 'forest_sage',
+        villageId: 'ancient_forest',
+        npc: 'Elder Sylvan',
+        title: 'The Forest Remembers',
+        dialogue: '“You have mined the whole 100-million-pixel world. Now gather 100 RGB ores and I will entrust you with the Verdant Star Drill.”',
+        desc: 'Reach 100,000,000 mined pixels AND collect 100 RGB ores.',
+        rewardName: 'Verdant Star Drill',
+        rewardRadius: 52,
+        rewardRange: 72,
+        rewardCooldown: 0.025,
+        rewardDurability: 1500000,
+        rewardColor: '#4ade80',
+        check: st => st.mined >= TOTAL_PIXELS && st.rgbMined >= 100,
+      },
+      {
+        id: 'forest_fairy',
+        villageId: 'ancient_forest',
+        npc: 'Luma the Lost Fairy',
+        title: 'A Light for Every Root',
+        dialogue: '“The forest lights return when the deep earth gives up its secrets. Bring 100 million mined pixels and 5,000 rare ores to awaken the Starfall Lantern.”',
+        desc: 'Reach 100,000,000 mined pixels AND collect 5,000 rare ores.',
+        rewardName: 'Starfall Lantern',
+        rewardRadius: 48,
+        rewardRange: 80,
+        rewardCooldown: 0.03,
+        rewardDurability: 1200000,
+        rewardColor: '#f0abfc',
+        check: st => st.mined >= TOTAL_PIXELS && st.rareMined >= 5000,
+      },
+    ];
+
+    const ENCHANTS = [
+      { id: 'efficiency', name: 'Efficiency', desc: '+15% mining radius per level', baseCost: 1200, maxLv: 5, color: '#38d9ff' },
+      { id: 'fortune',    name: 'Fortune',    desc: '+25% ore cash per level',      baseCost: 1800, maxLv: 5, color: '#ffd43b' },
+      { id: 'haste',      name: 'Haste',      desc: '-10% swing cooldown per lv',   baseCost: 2200, maxLv: 5, color: '#2ee59d' },
+      { id: 'glow',       name: 'Lantern',    desc: '+18px night glow per level',   baseCost: 900,  maxLv: 4, color: '#ff9f43' },
+    ];
+
+    const MERCHANT_ITEMS = [
+      { id: 'tp_base',    kind: 'tp',    name: 'Base Teleporter',    cost: 1500,  targetX: 500, targetY: 500, color: '#38d9ff', desc: 'Instant warp back to BASE (500,500).' },
+      { id: 'tp_cave_n',  kind: 'tp',    name: 'Echo Cavern Warp',   cost: 4500,  targetX: 500, targetY: 120, color: '#38bdf8', desc: 'Instant warp to Echo Cavern.' },
+      { id: 'tp_village', kind: 'tp',    name: 'Hyrule Warp Stone',  cost: 9000,  targetX: 90,  targetY: 500, color: '#2ee59d', desc: 'Instant warp to Hyrule Outpost.' },
+      { id: 'torch_1',    kind: 'torch', name: 'Pocket Torch',       cost: 350,   radius: 55,  color: '#ff9f43', desc: 'Lights up a small circle at night.' },
+      { id: 'torch_2',    kind: 'torch', name: 'Miner Flood Torch',  cost: 1600,  radius: 105, color: '#ffd43b', desc: 'Brighter night radius around your ball.' },
+      { id: 'torch_3',    kind: 'torch', name: 'Sunfire Beacon',     cost: 6500,  radius: 175, color: '#fef08a', desc: 'Huge night illumination aura.' },
+    ];
+
+    const POTIONS = [
+      { id: 'cash2x', name: '2x Cash Potion',    cost: 250, dur: 60, color: '#2ee59d', desc: 'Double cash from every mined pixel (60s).' },
+      { id: 'speed',  name: 'Speed Potion',      cost: 200, dur: 60, color: '#38d9ff', desc: '+75% ball movement speed (60s).' },
+      { id: 'haste',  name: 'Haste Swing',       cost: 350, dur: 45, color: '#ffd43b', desc: '2x pickaxe swing speed (45s).' },
+      { id: 'radius', name: 'Mega Radius',       cost: 400, dur: 45, color: '#ff9f43', desc: '+50% pickaxe mining radius (45s).' },
+      { id: 'lucky',  name: 'Lucky Ore Potion',  cost: 500, dur: 60, color: '#e056fd', desc: '+60% bonus cash on rare ores (60s).' },
+    ];
+
+    const DAILY_REWARDS = [
+      { day: 1, cash: 250,   label: '$250' },
+      { day: 2, cash: 600,   label: '$600',   potion: 'cash2x' },
+      { day: 3, cash: 1500,  label: '$1,500' },
+      { day: 4, cash: 3500,  label: '$3,500', potion: 'radius' },
+      { day: 5, cash: 8000,  label: '$8,000', potion: 'lucky' },
+      { day: 6, cash: 20000, label: '$20,000',potion: 'haste' },
+      { day: 7, cash: 60000, label: '$60,000',potion: 'cash2x' },
+    ];
+
+    const PLAYTIME_MILESTONES = [
+      { id: 'p5',  mins: 5,  cash: 400,   potion: 'speed',  label: '5m Crate' },
+      { id: 'p10', mins: 10, cash: 1000,  potion: 'haste',  label: '10m Crate' },
+      { id: 'p15', mins: 15, cash: 2200,  potion: 'cash2x', label: '15m Crate' },
+      { id: 'p20', mins: 20, cash: 4500,  potion: 'radius', label: '20m Crate' },
+      { id: 'p30', mins: 30, cash: 10000, potion: 'lucky',  label: '30m Crate' },
+      { id: 'p45', mins: 45, cash: 25000, potion: 'cash2x', label: '45m Crate' },
+      { id: 'p60', mins: 60, cash: 75000, potion: 'haste',  label: '60m Crate' },
+    ];
+
+    const QUESTS = [
+      { id: 'm100',    title: 'First Dig',       desc: 'Mine 100 pixels',          goal: 100,    reward: 150,    get: s => s.mined },
+      { id: 'm1000',   title: 'Tunnel Builder',  desc: 'Mine 1,000 pixels',        goal: 1000,   reward: 650,    get: s => s.mined },
+      { id: 'm10000',  title: 'Cavern Master',   desc: 'Mine 10,000 pixels',       goal: 10000,  reward: 4000,   get: s => s.mined },
+      { id: 'm50000',  title: 'Abyss Breaker',   desc: 'Mine 50,000 pixels',       goal: 50000,  reward: 25000,  get: s => s.mined },
+      { id: 'm250000', title: 'Quarter Million', desc: 'Mine 250,000 pixels',      goal: 250000, reward: 150000, get: s => s.mined },
+      { id: 'rare10',  title: 'Ore Finder',      desc: 'Mine 10 Silver+ pixels',   goal: 10,     reward: 350,    get: s => s.rareMined },
+      { id: 'rgb1',    title: 'RGB Jackpot',     desc: 'Mine an RGB Pixel ($1k)',  goal: 1,      reward: 1500,   get: s => s.rgbMined },
+      { id: 'pick2',   title: 'Better Tools',    desc: 'Own 2 Pickaxes',           goal: 1,      reward: 400,    get: s => s.ownedTools.length - 1 },
+      { id: 'pot1',    title: 'Potion Brewer',   desc: 'Drink 1 Potion',           goal: 1,      reward: 350,    get: s => s.potionsUsed },
+    ];
+
+    // --- 1. CRISP INLINE SVG PIXEL ART ICONS (ZERO EMOJIS) ---
+    const ICONS = {
+      coin: `<svg viewBox="0 0 8 8" class="w-full h-full"><rect x="2" y="0" width="4" height="8" fill="#ffd43b"/><rect x="0" y="2" width="8" height="4" fill="#ffd43b"/><rect x="1" y="1" width="6" height="6" fill="#ffd43b"/><rect x="2" y="2" width="4" height="4" fill="#f08a18"/><rect x="3" y="2" width="2" height="4" fill="#fff3bf"/></svg>`,
+      block: `<svg viewBox="0 0 8 8" class="w-full h-full"><rect x="0" y="0" width="8" height="8" fill="#1e293b"/><rect x="1" y="1" width="6" height="6" fill="#64748b"/><rect x="2" y="2" width="2" height="2" fill="#38d9ff"/><rect x="5" y="4" width="1" height="2" fill="#cbd5e1"/></svg>`,
+      pickaxe: (color = '#38d9ff', handle = '#a0522d') => `<svg viewBox="0 0 8 8" class="w-full h-full"><rect x="1" y="1" width="5" height="1" fill="${color}"/><rect x="2" y="2" width="5" height="1" fill="${color}"/><rect x="5" y="2" width="2" height="2" fill="${color}"/><rect x="4" y="3" width="1" height="1" fill="${handle}"/><rect x="3" y="4" width="1" height="1" fill="${handle}"/><rect x="2" y="5" width="1" height="1" fill="${handle}"/><rect x="1" y="6" width="1" height="1" fill="${handle}"/></svg>`,
+      drill: (color = '#ffd43b', body = '#7c2d12') => `<svg viewBox="0 0 8 8" class="w-full h-full"><rect x="0" y="2" width="3" height="4" fill="${body}"/><rect x="1" y="5" width="2" height="2" fill="#1e293b"/><rect x="3" y="1" width="1" height="6" fill="${color}"/><rect x="4" y="2" width="2" height="4" fill="${color}"/><rect x="6" y="3" width="2" height="2" fill="#ffffff" opacity="0.85"/></svg>`,
+      torch: (color = '#ff9f43') => `<svg viewBox="0 0 8 8" class="w-full h-full"><rect x="3" y="0" width="2" height="2" fill="#fef08a"/><rect x="2" y="1" width="4" height="2" fill="${color}"/><rect x="3" y="3" width="2" height="5" fill="#8b5a2b"/></svg>`,
+      potion: (color = '#e056fd') => `<svg viewBox="0 0 8 8" class="w-full h-full"><rect x="3" y="0" width="2" height="2" fill="#e2e8f0"/><rect x="2" y="2" width="4" height="1" fill="#94a3b8"/><rect x="1" y="3" width="6" height="4" fill="${color}"/><rect x="2" y="7" width="4" height="1" fill="${color}"/><rect x="2" y="4" width="1" height="2" fill="#ffffff" opacity="0.65"/></svg>`,
+      scroll: `<svg viewBox="0 0 8 8" class="w-full h-full"><rect x="1" y="0" width="6" height="8" fill="#fff3bf"/><rect x="0" y="1" width="8" height="1" fill="#d97706"/><rect x="0" y="6" width="8" height="1" fill="#d97706"/><rect x="2" y="3" width="4" height="1" fill="#78350f"/><rect x="2" y="5" width="3" height="1" fill="#78350f"/></svg>`,
+      gift: `<svg viewBox="0 0 8 8" class="w-full h-full"><rect x="1" y="2" width="6" height="6" fill="#ff5c77"/><rect x="0" y="2" width="8" height="2" fill="#ff5c77"/><rect x="3" y="0" width="2" height="8" fill="#ffd43b"/><rect x="0" y="4" width="8" height="1" fill="#ffd43b"/></svg>`,
+      clock: `<svg viewBox="0 0 8 8" class="w-full h-full"><rect x="1" y="1" width="6" height="6" fill="#38d9ff"/><rect x="2" y="2" width="4" height="4" fill="#101324"/><rect x="4" y="2" width="1" height="3" fill="#ffd43b"/><rect x="4" y="4" width="2" height="1" fill="#ffd43b"/></svg>`,
+      gear: `<svg viewBox="0 0 8 8" class="w-full h-full"><rect x="3" y="0" width="2" height="8" fill="#e2e8f0"/><rect x="0" y="3" width="8" height="2" fill="#e2e8f0"/><rect x="1" y="1" width="6" height="6" fill="#cbd5e1"/><rect x="3" y="3" width="2" height="2" fill="#171b31"/></svg>`,
+      laser: (color = '#38d9ff') => `<svg viewBox="0 0 8 8" class="w-full h-full"><rect x="0" y="3" width="4" height="2" fill="#94a3b8"/><rect x="4" y="2" width="1" height="4" fill="${color}"/><rect x="5" y="3" width="3" height="2" fill="#ffffff"/></svg>`,
+      play: `<svg viewBox="0 0 8 8" class="w-full h-full"><rect x="1" y="1" width="2" height="6" fill="#05261a"/><rect x="3" y="2" width="2" height="4" fill="#05261a"/><rect x="5" y="3" width="2" height="2" fill="#05261a"/></svg>`,
+      soundOn: `<svg viewBox="0 0 8 8" class="w-full h-full"><rect x="0" y="3" width="2" height="2" fill="#fff"/><rect x="2" y="2" width="2" height="4" fill="#fff"/><rect x="4" y="1" width="1" height="6" fill="#fff"/><rect x="6" y="2" width="1" height="4" fill="#ffd43b"/><rect x="7" y="1" width="1" height="6" fill="#ffd43b"/></svg>`,
+      soundOff: `<svg viewBox="0 0 8 8" class="w-full h-full"><rect x="0" y="3" width="2" height="2" fill="#94a3b8"/><rect x="2" y="2" width="2" height="4" fill="#94a3b8"/><rect x="5" y="2" width="1" height="1" fill="#ff5c77"/><rect x="6" y="3" width="1" height="2" fill="#ff5c77"/><rect x="5" y="5" width="1" height="1" fill="#ff5c77"/><rect x="7" y="2" width="1" height="1" fill="#ff5c77"/><rect x="7" y="5" width="1" height="1" fill="#ff5c77"/></svg>`,
+      check: `<svg viewBox="0 0 8 8" class="w-full h-full"><rect x="6" y="1" width="2" height="2" fill="#2ee59d"/><rect x="4" y="3" width="2" height="2" fill="#2ee59d"/><rect x="2" y="5" width="2" height="2" fill="#2ee59d"/><rect x="0" y="3" width="2" height="2" fill="#2ee59d"/></svg>`,
+      nuke: `<svg viewBox="0 0 8 8" class="w-full h-full"><rect x="2" y="0" width="4" height="2" fill="#ffd43b"/><rect x="1" y="1" width="6" height="2" fill="#ff5c77"/><rect x="3" y="3" width="2" height="3" fill="#ffd43b"/><rect x="1" y="6" width="6" height="2" fill="#ff9f43"/></svg>`,
+      save: `<svg viewBox="0 0 8 8" class="w-full h-full"><rect x="1" y="1" width="6" height="6" fill="#38d9ff"/><rect x="2" y="1" width="4" height="2" fill="#ffffff"/><rect x="2" y="4" width="4" height="3" fill="#0f172a"/></svg>`,
+      trash: `<svg viewBox="0 0 8 8" class="w-full h-full"><rect x="1" y="1" width="6" height="1" fill="#fff"/><rect x="2" y="2" width="4" height="5" fill="#fff"/><rect x="3" y="3" width="1" height="3" fill="#e83b5d"/><rect x="4" y="3" width="1" height="3" fill="#e83b5d"/></svg>`,
+    };
+
+    function hydrateStaticIcons() {
+      const setIcon = (id, html) => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = html;
+      };
+
+      setIcon('icon-hud-cash', ICONS.coin);
+      setIcon('icon-hud-block', ICONS.block);
+      const activeTool = getActiveToolObj();
+      if (activeTool.isLaserGun) {
+        const c = activeTool.color === 'rgb' ? '#ff5c77' : activeTool.color;
+        setIcon('icon-hud-tool', ICONS.laser(c));
+      } else if (activeTool.isDrill) {
+        const c = activeTool.color === 'rgb' ? '#ff5c77' : activeTool.color;
+        setIcon('icon-hud-tool', ICONS.drill(c, activeTool.body || '#7c2d12'));
+      } else {
+        const c = activeTool.color === 'rgb' ? '#ff5c77' : activeTool.color;
+        setIcon('icon-hud-tool', ICONS.pickaxe(c, activeTool.handle || '#7a4b21'));
+      }
+      setIcon('icon-hud-clock', ICONS.clock);
+      setIcon('icon-dock-pick', ICONS.pickaxe('#ffffff', '#ffd43b'));
+      setIcon('icon-dock-tools', ICONS.gear);
+      setIcon('icon-dock-drill', ICONS.drill('#1a1004', '#7c2d12'));
+      setIcon('icon-dock-laser', ICONS.laser('#ffffff'));
+      setIcon('icon-dock-nuke', ICONS.nuke);
+      setIcon('icon-dock-potion', ICONS.potion('#f3d6ff'));
+      setIcon('icon-dock-quest', ICONS.scroll);
+      setIcon('icon-dock-daily', ICONS.gift);
+      setIcon('icon-dock-playtime', ICONS.clock);
+      setIcon('icon-dock-menu', ICONS.gear);
+      setIcon('icon-title-play', ICONS.play);
+      setIcon('icon-title-daily', ICONS.gift);
+      setIcon('btn-sound', state.sound ? ICONS.soundOn : ICONS.soundOff);
+    }
+
+    // --- 2. AUDIO SYNTH ---
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    }
+    let lastClinkTime = 0;
+    function playSfx(type) {
+      if (!state.sound || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      if (type === 'mine' && now - lastClinkTime < 0.05) return;
+      if (type === 'mine') lastClinkTime = now;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        if (type === 'mine') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(220 + Math.random() * 140, now);
+          osc.frequency.exponentialRampToValueAtTime(90, now + 0.05);
+          gain.gain.setValueAtTime(0.03, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.start(now); osc.stop(now + 0.05);
+        } else if (type === 'drill') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(110 + Math.random() * 55, now);
+          osc.frequency.exponentialRampToValueAtTime(65, now + 0.045);
+          gain.gain.setValueAtTime(0.028, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+          osc.start(now); osc.stop(now + 0.045);
+        } else if (type === 'rare') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(587.33, now);
+          osc.frequency.setValueAtTime(880, now + 0.05);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.start(now); osc.stop(now + 0.18);
+        } else if (type === 'chest') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          osc.frequency.setValueAtTime(783.99, now + 0.16);
+          osc.frequency.setValueAtTime(1046.5, now + 0.24);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+          osc.start(now); osc.stop(now + 0.42);
+        } else if (type === 'nuke') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(28, now + 0.65);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+          osc.start(now); osc.stop(now + 0.65);
+        } else if (type === 'ui') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(440, now);
+          gain.gain.setValueAtTime(0.025, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+          osc.start(now); osc.stop(now + 0.04);
+        }
+      } catch (e) {}
+    }
+
+    // --- 3. STATE ---
+    function defaultState() {
+      return {
+        cash: 0,
+        infiniteCash: false,
+        noLaserCooldown: false,
+        redeemedCodes: [],
+        mined: 0,
+        rareMined: 0,
+        rgbMined: 0,
+        potionsUsed: 0,
+        rebirths: 0,
+        ownedTools: [0],
+        equippedTool: 0,
+        ownedDrills: [],
+        equippedDrill: -1,
+        equippedType: 'pickaxe', // 'pickaxe', 'drill', or 'laserGun'
+        ownedLaserGuns: [],
+        equippedLaserGun: -1,
+        ownedLasers: [],
+        equippedLaser: -1,
+        laserAcquiredAtSec: 0,
+        laserLastFiredSec: -300,
+        doomLaserUsed: false,
+        autoDrills: [], // [{ x, y, angle, timer }]
+        autoDig: false,
+        fuel: 100,
+        maxFuel: 100,
+        toolDurability: {}, // key -> remaining durability
+        activeRealm: 'surface', // 'surface' | 'cave' | 'village'
+        activeLandmarkId: null,
+        claimedNpcQuests: [],
+        equippedNpcToolId: null,
+        enchants: { efficiency: 0, fortune: 0, haste: 0, glow: 0 },
+        merchantStockSeed: 0,
+        ownedTeleporters: ['tp_base'],
+        torchLevel: 0, // 0=none, 1..3
+        dayCycleSec: 45, // starts in bright day
+        activePotions: {},
+        claimedQuests: [],
+        dailyStreak: 0,
+        lastDailyTime: 0,
+        playtimeSec: 0,
+        claimedPlaytime: [],
+        sound: true,
+        music: true,
+        ballX: 500,
+        ballY: 500,
+      };
+    }
+    let state = defaultState();
+
+    // --- 2B. CHILL NCS-STYLE PROCEDURAL BGM ---
+    let bgmTimer = null;
+    let bgmStep = 0;
+    const BGM_CHORDS = [
+      [110.00, 164.81, 196.00, 261.63], // Am7
+      [87.31,  130.81, 174.61, 220.00], // Fmaj7
+      [65.41,  98.00,  146.83, 196.00], // C/G
+      [98.00,  146.83, 196.00, 246.94], // G6
+    ];
+    const BGM_ARP = [0, 1, 2, 3, 2, 1, 3, 2];
+
+    function playBgmStep() {
+      if (!state.music || !state.sound || !audioCtx || audioCtx.state !== 'running') return;
+      const now = audioCtx.currentTime;
+      const chordIdx = Math.floor(bgmStep / 8) % BGM_CHORDS.length;
+      const stepInBar = bgmStep % 8;
+      const chord = BGM_CHORDS[chordIdx];
+
+      if (stepInBar === 0 || stepInBar === 4) {
+        const bass = audioCtx.createOscillator();
+        const bGain = audioCtx.createGain();
+        bass.type = 'triangle';
+        bass.frequency.setValueAtTime(chord[0] * 0.5, now);
+        bGain.gain.setValueAtTime(0.001, now);
+        bGain.gain.linearRampToValueAtTime(0.055, now + 0.03);
+        bGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.45);
+        bass.connect(bGain); bGain.connect(audioCtx.destination);
+        bass.start(now); bass.stop(now + 0.48);
+      }
+
+      const noteFreq = chord[BGM_ARP[stepInBar] % chord.length] * (stepInBar === 6 ? 2 : 1);
+      const arp = audioCtx.createOscillator();
+      const filter = audioCtx.createBiquadFilter();
+      const aGain = audioCtx.createGain();
+      arp.type = 'sawtooth';
+      arp.frequency.setValueAtTime(noteFreq, now);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1400, now);
+      filter.frequency.exponentialRampToValueAtTime(360, now + 0.24);
+      aGain.gain.setValueAtTime(0.001, now);
+      aGain.gain.linearRampToValueAtTime(0.022, now + 0.015);
+      aGain.gain.exponentialRampToValueAtTime(0.0006, now + 0.26);
+      arp.connect(filter); filter.connect(aGain); aGain.connect(audioCtx.destination);
+      arp.start(now); arp.stop(now + 0.28);
+
+      if (stepInBar === 0) {
+        [chord[1], chord[2]].forEach(f => {
+          const pad = audioCtx.createOscillator();
+          const pGain = audioCtx.createGain();
+          pad.type = 'sine';
+          pad.frequency.setValueAtTime(f, now);
+          pGain.gain.setValueAtTime(0.0001, now);
+          pGain.gain.linearRampToValueAtTime(0.015, now + 0.35);
+          pGain.gain.exponentialRampToValueAtTime(0.0005, now + 1.55);
+          pad.connect(pGain); pGain.connect(audioCtx.destination);
+          pad.start(now); pad.stop(now + 1.6);
+        });
+      }
+
+      bgmStep++;
+    }
+
+    function startBgmLoop() {
+      if (bgmTimer) return;
+      bgmTimer = setInterval(playBgmStep, 235);
+    }
+
+    function syncMusicButton() {
+      const btn = document.getElementById('btn-music');
+      if (!btn) return;
+      btn.textContent = state.music ? 'BGM ON' : 'BGM OFF';
+      btn.className = state.music
+        ? 'px-btn btn-magenta ml-1 px-2 h-7 flex items-center justify-center text-[9px]'
+        : 'px-btn btn-slate ml-1 px-2 h-7 flex items-center justify-center text-[9px]';
+    }
+
+    let comboCount = 0;
+    let comboTimer = 0;
+    let minimapTimer = 0;
+    let crateSpawnTimer = 14;
+    const luckyCrates = [];
+    const activeLaserBeams = [];
+    const LASER_COOLDOWN_SEC = 300; // 5 minutes
+
+    function getRebirthMult() {
+      return 1 + state.rebirths * 0.5;
+    }
+
+    function getEnchantLv(id) {
+      return (state.enchants && state.enchants[id]) || 0;
+    }
+
+    function getEnchantCost(ench) {
+      const lv = getEnchantLv(ench.id);
+      return Math.floor(ench.baseCost * Math.pow(2.15, lv));
+    }
+
+    function getNightDarkness() {
+      // 180s full cycle: 0..105s Day, 105..125s Dusk, 125..165s Night, 165..180s Dawn
+      const t = (state.dayCycleSec || 0) % 180;
+      if (t < 105) return 0;
+      if (t < 125) return (t - 105) / 20 * 0.86;
+      if (t < 165) return 0.86;
+      return (1 - (t - 165) / 15) * 0.86;
+    }
+
+    function getTorchRadiusPx() {
+      const torchRadii = [0, 55, 105, 175];
+      const baseR = torchRadii[state.torchLevel || 0] || 0;
+      const glowBonus = getEnchantLv('glow') * 18;
+      return baseR + glowBonus;
+    }
+
+    function getRebirthCost() {
+      return Math.floor(250000 * Math.pow(3.2, state.rebirths));
+    }
+
+    function getComboMult() {
+      return 1 + Math.min(2.0, Math.floor(comboCount / 15) * 0.25);
+    }
+
+    function getEquippedLaser() {
+      if (state.equippedLaser >= 0 && LASER_SHOOTERS[state.equippedLaser]) {
+        return LASER_SHOOTERS[state.equippedLaser];
+      }
+      return null;
+    }
+
+    function getLaserLongevityMult() {
+      const laser = getEquippedLaser();
+      if (!laser) return 1;
+      const heldMins = Math.max(0, (state.playtimeSec - (state.laserAcquiredAtSec || 0)) / 60);
+      return 1 + Math.min(10, heldMins * 0.35);
+    }
+
+    function getLaserCooldownRemaining() {
+      if (state.noLaserCooldown) return 0;
+      const elapsed = state.playtimeSec - (state.laserLastFiredSec ?? -LASER_COOLDOWN_SEC);
+      return Math.max(0, LASER_COOLDOWN_SEC - elapsed);
+    }
+
+    function getAutoDrillCost() {
+      return Math.floor(AUTO_DRILL_COST_BASE * Math.pow(AUTO_DRILL_COST_SCALE, state.autoDrills.length));
+    }
+
+    // --- 4. 100,000,000-PIXEL WORLD DATA ---
+    const pixelTiers = new Uint8Array(GRID * GRID);
+    const rgbCoords = [];
+
+    const worldCanvas = document.createElement('canvas');
+    worldCanvas.width = GRID;
+    worldCanvas.height = GRID;
+    const worldCtx = worldCanvas.getContext('2d', { alpha: false });
+    const worldImg = worldCtx.createImageData(GRID, GRID);
+    const worldData = worldImg.data;
+    let worldDirty = true;
+
+    function paintFloorPixel(x, y) {
+      const i = y * GRID + x;
+      pixelTiers[i] = 0;
+      const p4 = i * 4;
+      const tile = ((x ^ y) & 1) ? 4 : -4;
+      worldData[p4]     = 22 + tile;
+      worldData[p4 + 1] = 26 + tile;
+      worldData[p4 + 2] = 46 + tile;
+      worldData[p4 + 3] = 255;
+    }
+
+    function initWorldPixels() {
+      rgbCoords.length = 0;
+      for (let y = 0; y < GRID; y++) {
+        for (let x = 0; x < GRID; x++) {
+          const i = y * GRID + x;
+          const p4 = i * 4;
+
+          if (x >= 485 && x <= 515 && y >= 485 && y <= 515) {
+            paintFloorPixel(x, y);
+            continue;
+          }
+
+          const distFromCenter = Math.hypot(x - 500, y - 500);
+          const distBonus = Math.min(0.006, distFromCenter / 65000);
+          const r = Math.random();
+          let tier = 1;
+          if (r < 0.000035 + distBonus * 0.02) tier = 8;        // RGB ($1,000) - ultra rare jackpot
+          else if (r < 0.000155 + distBonus * 0.05) tier = 7;   // Amethyst ($500)
+          else if (r < 0.000535 + distBonus * 0.12) tier = 6;   // Ruby ($250)
+          else if (r < 0.001635 + distBonus * 0.25) tier = 5;   // Diamond ($100)
+          else if (r < 0.004835 + distBonus * 0.45) tier = 4;   // Emerald ($40)
+          else if (r < 0.013335 + distBonus * 0.75) tier = 3;   // Gold ($15)
+          else if (r < 0.035335 + distBonus) tier = 2;          // Silver ($5)
+          pixelTiers[i] = tier;
+
+          if (tier === 8) rgbCoords.push(i);
+
+          if (tier === 1) {
+            const checker = ((x ^ y) & 1) ? 7 : -6;
+            const patch = ((((x >> 4) ^ (y >> 4)) & 1) ? 10 : -8);
+            worldData[p4]     = Math.max(0, Math.min(255, 66 + checker + patch));
+            worldData[p4 + 1] = Math.max(0, Math.min(255, 82 + checker + patch));
+            worldData[p4 + 2] = Math.max(0, Math.min(255, 118 + checker + patch));
+            worldData[p4 + 3] = 255;
+          } else {
+            const c = TIER_COLORS[tier];
+            worldData[p4] = c[0];
+            worldData[p4 + 1] = c[1];
+            worldData[p4 + 2] = c[2];
+            worldData[p4 + 3] = 255;
+          }
+        }
+      }
+      worldCtx.putImageData(worldImg, 0, 0);
+      worldDirty = false;
+    }
+
+    // Safety helper: ensures the offscreen 1000x1000 pixel buffer is always populated
+    function ensureWorldImageReady() {
+      let nonZero = 0;
+      for (let i = 0; i < pixelTiers.length; i += 2500) {
+        if (pixelTiers[i] !== 0) nonZero++;
+      }
+      if (nonZero === 0) {
+        initWorldPixels();
+      }
+    }
+
+    // --- 5. SOLID COLLISION CHECK ---
+    function isSolid(wx, wy) {
+      const x = Math.floor(wx);
+      const y = Math.floor(wy);
+      if (x < 0 || x >= GRID || y < 0 || y >= GRID) return true;
+      return pixelTiers[y * GRID + x] > 0;
+    }
+
+    function canStandAt(wx, wy, rad) {
+      const d = rad * 0.72;
+      return !(
+        isSolid(wx - rad, wy) || isSolid(wx + rad, wy) ||
+        isSolid(wx, wy - rad) || isSolid(wx, wy + rad) ||
+        isSolid(wx - d, wy - d) || isSolid(wx + d, wy - d) ||
+        isSolid(wx - d, wy + d) || isSolid(wx + d, wy + d)
+      );
+    }
+
+    // --- 6. MAIN VIEWPORT CANVAS & CAMERA ---
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+
+    let camX = 500;
+    let camY = 500;
+    let zoom = 5.0;
+    let targetZoom = 5.0;
+
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - viewW / 2) / zoom + camX,
+        y: (sy - viewH / 2) / zoom + camY,
+      };
+    }
+
+    function resize() {
+      viewW = window.innerWidth;
+      viewH = window.innerHeight;
+      canvas.width = viewW;
+      canvas.height = viewH;
+      ctx.imageSmoothingEnabled = false;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // --- 7. PLAYER, PICKAXE SWING, PARTICLES & POPUPS ---
+    const keys = {};
+    let pointerX = viewW / 2 + 80;
+    let pointerY = viewH / 2;
+    let isSwinging = false;
+    let swingCooldown = 0;
+    let swingAnim = 0;
+    let hitstopTimer = 0;
+    let aimAngle = 0;
+    let gameStarted = false;
+    let ballBob = 0;
+    let screenShake = 0;
+    let drillSpin = 0;
+    let returningToBase = false;
+    let baseRechargeNoticeTimer = 0;
+    const particles = [];
+    const popups = [];
+    const shockwaves = [];
+    const NUKE_COST = 100000;
+    const NUKE_RADIUS = 58;
+
+    // Mobile joystick
+    let joyVecX = 0, joyVecY = 0;
+    const joyZone = document.getElementById('joystick-zone');
+    const joyKnob = document.getElementById('joystick-knob');
+    joyZone.addEventListener('touchstart', e => { handleJoy(e.touches[0]); }, { passive: false });
+    joyZone.addEventListener('touchmove', e => { e.preventDefault(); handleJoy(e.touches[0]); }, { passive: false });
+    joyZone.addEventListener('touchend', () => {
+      joyVecX = 0; joyVecY = 0;
+      joyKnob.style.transform = 'translate(0px, 0px)';
+    });
+    function handleJoy(t) {
+      const r = joyZone.getBoundingClientRect();
+      const dx = t.clientX - (r.left + r.width / 2);
+      const dy = t.clientY - (r.top + r.height / 2);
+      const maxD = 34;
+      const dist = Math.hypot(dx, dy);
+      const clamped = Math.min(dist, maxD);
+      const ang = Math.atan2(dy, dx);
+      joyVecX = Math.cos(ang) * (clamped / maxD);
+      joyVecY = Math.sin(ang) * (clamped / maxD);
+      joyKnob.style.transform = `translate(${Math.cos(ang) * clamped}px, ${Math.sin(ang) * clamped}px)`;
+    }
+
+    // Input listeners
+    window.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveGame(true); return; }
+      keys[e.code] = true;
+      if (e.code === 'Space' && gameStarted && document.getElementById('modal-overlay').classList.contains('hidden')) {
+        e.preventDefault();
+        ensureAudio();
+        isSwinging = true;
+      }
+      if (gameStarted && document.getElementById('modal-overlay').classList.contains('hidden')) {
+        if (e.code === 'KeyL') {
+          e.preventDefault();
+          ensureAudio();
+          fireOpLaserShooter();
+        } else if (e.code === 'KeyX') {
+          e.preventDefault();
+          ensureAudio();
+          state.autoDig = !state.autoDig;
+          showToast(state.autoDig ? 'Auto-Mine ON [X]' : 'Auto-Mine OFF [X]');
+          updateHUD();
+          saveGame();
+        }
+      }
+    });
+    window.addEventListener('keyup', e => {
+      keys[e.code] = false;
+      if (e.code === 'Space') isSwinging = false;
+    });
+
+    canvas.addEventListener('pointerdown', e => {
+      if (!gameStarted) return;
+      ensureAudio();
+      isSwinging = true;
+      pointerX = e.clientX;
+      pointerY = e.clientY;
+    });
+    window.addEventListener('pointermove', e => {
+      pointerX = e.clientX;
+      pointerY = e.clientY;
+    });
+    window.addEventListener('pointerup', () => { isSwinging = false; });
+    window.addEventListener('pointercancel', () => { isSwinging = false; });
+
+    window.addEventListener('wheel', e => {
+      if (!gameStarted || !document.getElementById('modal-overlay').classList.contains('hidden')) return;
+      e.preventDefault();
+      targetZoom = Math.max(0.8, Math.min(24, targetZoom * (e.deltaY < 0 ? 1.18 : 0.84)));
+    }, { passive: false });
+
+    document.getElementById('btn-zoom-in').addEventListener('click', () => { playSfx('ui'); targetZoom = Math.min(24, targetZoom * 1.35); });
+    document.getElementById('btn-zoom-out').addEventListener('click', () => { playSfx('ui'); targetZoom = Math.max(0.8, targetZoom / 1.35); });
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      state.sound = !state.sound;
+      document.getElementById('btn-sound').innerHTML = state.sound ? ICONS.soundOn : ICONS.soundOff;
+      if (state.sound && state.music) { ensureAudio(); startBgmLoop(); }
+      saveGame();
+    });
+    document.getElementById('btn-music').addEventListener('click', () => {
+      ensureAudio();
+      state.music = !state.music;
+      syncMusicButton();
+      if (state.music) startBgmLoop();
+      showToast(state.music ? 'Chill BGM ON' : 'Chill BGM OFF');
+      saveGame();
+    });
+    document.getElementById('btn-hud-playtime').addEventListener('click', () => { ensureAudio(); playSfx('ui'); openPlaytimeModal(); });
+
+    // --- 8. HELPERS ---
+    function fmt(n) {
+      if (state.infiniteCash) return 'INF';
+      n = Math.floor(n);
+      if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+      if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+      if (n >= 1e4) return (n / 1e3).toFixed(1) + 'K';
+      return n.toLocaleString();
+    }
+
+    function canAfford(cost) {
+      return state.infiniteCash || state.cash >= cost;
+    }
+
+    function spendCash(cost) {
+      if (state.infiniteCash) return true;
+      if (state.cash < cost) return false;
+      state.cash -= cost;
+      return true;
+    }
+
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function hasPotion(id) {
+      return (state.activePotions[id] || 0) > Date.now();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2200);
+    }
+
+    // Single NPC-quest-aware getActiveToolObj()
+    function getActiveToolObj() {
+      if (state.equippedNpcToolId) {
+        const q = NPC_QUESTS.find(x => x.id === state.equippedNpcToolId);
+        if (q) {
+          const isDrill = q.rewardCooldown <= 0.04;
+          return {
+            id: 99,
+            name: q.rewardName,
+            radius: q.rewardRadius,
+            range: q.rewardRange,
+            cooldown: q.rewardCooldown,
+            durability: q.rewardDurability,
+            color: q.rewardColor,
+            handle: '#ffd43b',
+            body: '#1e1b4b',
+            key: `npc_${q.id}`,
+            isDrill,
+          };
+        }
+      }
+      if (state.equippedType === 'laserGun' && state.equippedLaserGun >= 0 && LASER_GUNS[state.equippedLaserGun]) {
+        return { ...LASER_GUNS[state.equippedLaserGun], key: `lg_${state.equippedLaserGun}`, durability: 4500, isDrill: true, isLaserGun: true };
+      }
+      if (state.equippedType === 'drill' && state.equippedDrill >= 0 && DRILLS[state.equippedDrill]) {
+        return { ...DRILLS[state.equippedDrill], key: `dr_${state.equippedDrill}`, isDrill: true };
+      }
+      const p = PICKAXES[state.equippedTool] || PICKAXES[0];
+      return { ...p, key: `pk_${p.id}`, isDrill: false };
+    }
+
+    function getCurrentToolDurability(tool) {
+      const maxD = tool.durability || 300;
+      if (typeof state.toolDurability[tool.key] !== 'number') {
+        state.toolDurability[tool.key] = maxD;
+      }
+      return state.toolDurability[tool.key];
+    }
+
+    function teleportBackToBase(reason = 'Teleported back to BASE! Fuel recharged.') {
+      state.ballX = 500;
+      state.ballY = 500;
+      camX = 500;
+      camY = 500;
+      returningToBase = false;
+      isSwinging = false;
+      state.fuel = state.maxFuel || 100;
+      mineCircleAt(500, 500, 3.5, '#38d9ff', false, true);
+      playSfx('chest');
+      if (reason) showToast(reason);
+      saveGame();
+    }
+
+    function renderPickaxesSectionHtml() {
+      let html = `<div id="tool-sec-pickaxes" class="font-pixel text-[9px] text-[#38d9ff] pt-1">PICKAXES</div>`;
+      PICKAXES.forEach(t => {
+        const owned = state.ownedTools.includes(t.id);
+        const equipped = !state.equippedNpcToolId && state.equippedType === 'pickaxe' && state.equippedTool === t.id;
+        const canBuy = !owned && canAfford(t.cost);
+        const c = t.color === 'rgb' ? '#ff5c77' : t.color;
+        html += `
+          <div class="p-3 bg-[#101324] border-4 ${equipped ? 'border-[#ffd43b]' : 'border-[#2c355c]'} flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 bg-[#171b31] border-2 border-white/40 flex items-center justify-center shrink-0 p-1.5">${ICONS.pickaxe(c, t.handle)}</div>
+              <div class="min-w-0">
+                <div class="font-pixel text-[10px] sm:text-xs text-white truncate">${t.name}</div>
+                <div class="text-base text-slate-300 leading-tight mt-0.5">${t.desc}</div>
+                <div class="text-sm text-[#38d9ff] font-bold">RAD ${t.radius} | RNG ${t.range} | CD ${t.cooldown}s</div>
+              </div>
+            </div>
+            ${equipped
+              ? `<span class="text-[10px] font-pixel text-[#ffd43b] shrink-0">EQUIPPED</span>`
+              : owned
+                ? `<button onclick="equipTool(${t.id})" class="px-btn btn-cyan text-[10px] px-3 py-2 shrink-0">EQUIP</button>`
+                : `<button onclick="buyTool(${t.id})" ${canBuy ? '' : 'disabled'} class="px-btn btn-emerald text-[10px] px-3 py-2 shrink-0">$${fmt(t.cost)}</button>`
+            }
+          </div>`;
+      });
+      return html;
+    }
+
+    function renderTorchesSectionHtml() {
+      let html = `<div id="tool-sec-torches" class="font-pixel text-[9px] text-[#ff9f43] pt-2">TORCHES (NIGHT LIGHT: ${getTorchRadiusPx()}PX)</div>`;
+      TORCH_ITEMS.forEach(tc => {
+        const owned = (state.torchLevel || 0) >= tc.level;
+        const equipped = (state.torchLevel || 0) === tc.level;
+        const canBuy = !owned && canAfford(tc.cost);
+        html += `
+          <div class="p-3 bg-[#101324] border-4 ${equipped ? 'border-[#ff9f43]' : 'border-[#2c355c]'} flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 bg-[#171b31] border-2 border-white/40 flex items-center justify-center shrink-0 p-1.5">${ICONS.torch(tc.color)}</div>
+              <div class="min-w-0">
+                <div class="font-pixel text-[10px] sm:text-xs text-white truncate">${tc.name}</div>
+                <div class="text-base text-slate-300 leading-tight mt-0.5">${tc.desc}</div>
+                <div class="text-sm text-[#ff9f43] font-bold">RADIUS ${tc.radius}PX</div>
+              </div>
+            </div>
+            ${equipped
+              ? `<span class="text-[10px] font-pixel text-[#ff9f43] shrink-0">EQUIPPED</span>`
+              : owned
+                ? `<span class="text-[10px] font-pixel text-[#2ee59d] shrink-0">OWNED</span>`
+                : `<button onclick="buyShopTorch('${tc.id}')" ${canBuy ? '' : 'disabled'} class="px-btn btn-emerald text-[10px] px-3 py-2 shrink-0">$${fmt(tc.cost)}</button>`
+            }
+          </div>`;
+      });
+      return html;
+    }
+
+    function renderAutoDrillBotHtml(adCost) {
+      return `
+        <div id="tool-sec-autodrill" class="font-pixel text-[9px] text-[#ffd43b] pt-1">AUTO-DRILL BOT</div>
+        <div class="p-3 bg-[#1f1a2c] border-4 border-[#ffd43b] flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-11 h-11 bg-[#171b31] border-2 border-[#ffd43b] flex items-center justify-center shrink-0 p-1.5">${ICONS.drill('#ffd43b', '#f08a18')}</div>
+            <div class="min-w-0">
+              <div class="font-pixel text-[10px] sm:text-xs text-[#ffd43b]">AUTO-DRILL BOT (${state.autoDrills.length})</div>
+              <div class="text-base text-slate-200 leading-tight mt-0.5">Deploys right beside you and auto-bores nearest wall forever!</div>
+            </div>
+          </div>
+          <button onclick="deployAutoDrill()" ${canAfford(adCost) ? '' : 'disabled'} class="px-btn btn-emerald text-[10px] px-3 py-2 shrink-0">+$${fmt(adCost)}</button>
+        </div>
+      `;
+    }
+
+    function renderDrillsSectionHtml() {
+      let html = `<div id="tool-sec-drills" class="font-pixel text-[9px] text-[#ffd43b] pt-2">HIGH-SPEED DRILLS</div>`;
+      DRILLS.forEach(d => {
+        const owned = state.ownedDrills.includes(d.id);
+        const equipped = !state.equippedNpcToolId && state.equippedType === 'drill' && state.equippedDrill === d.id;
+        const canBuy = !owned && canAfford(d.cost);
+        const c = d.color === 'rgb' ? '#ff5c77' : d.color;
+        html += `
+          <div class="p-3 bg-[#101324] border-4 ${equipped ? 'border-[#ffd43b]' : 'border-[#2c355c]'} flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 bg-[#171b31] border-2 border-white/40 flex items-center justify-center shrink-0 p-1.5">${ICONS.drill(c, d.body)}</div>
+              <div class="min-w-0">
+                <div class="font-pixel text-[10px] sm:text-xs text-white truncate">${d.name}</div>
+                <div class="text-base text-slate-300 leading-tight mt-0.5">${d.desc}</div>
+                <div class="text-sm text-[#ffd43b] font-bold">RAD ${d.radius} | RNG ${d.range} | ${Math.round(1 / d.cooldown)}/s</div>
+              </div>
+            </div>
+            ${equipped
+              ? `<span class="text-[10px] font-pixel text-[#ffd43b] shrink-0">EQUIPPED</span>`
+              : owned
+                ? `<button onclick="equipDrill(${d.id})" class="px-btn btn-cyan text-[10px] px-3 py-2 shrink-0">EQUIP</button>`
+                : `<button onclick="buyDrill(${d.id})" ${canBuy ? '' : 'disabled'} class="px-btn btn-emerald text-[10px] px-3 py-2 shrink-0">$${fmt(d.cost)}</button>`
+            }
+          </div>`;
+      });
+      return html;
+    }
+
+    function renderLaserGunsSectionHtml() {
+      let html = `<div id="tool-sec-laserguns" class="font-pixel text-[9px] text-[#38d9ff] pt-2">EQUIPPABLE LASER GUNS</div>`;
+      LASER_GUNS.forEach(g => {
+        const owned = state.ownedLaserGuns.includes(g.id);
+        const equipped = !state.equippedNpcToolId && state.equippedType === 'laserGun' && state.equippedLaserGun === g.id;
+        const canBuy = !owned && canAfford(g.cost);
+        const c = g.color === 'rgb' ? '#ff5c77' : g.color;
+        html += `
+          <div class="p-3 bg-[#101324] border-4 ${equipped ? 'border-[#38d9ff]' : 'border-[#2c355c]'} flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 bg-[#171b31] border-2 border-white/40 flex items-center justify-center shrink-0 p-1.5">${ICONS.laser(c)}</div>
+              <div class="min-w-0">
+                <div class="font-pixel text-[10px] sm:text-xs text-white truncate">${g.name}</div>
+                <div class="text-base text-slate-300 leading-tight mt-0.5">${g.desc}</div>
+                <div class="text-sm text-[#38d9ff] font-bold">RAD ${g.radius} | RNG ${g.range} | CD ${g.cooldown}s</div>
+              </div>
+            </div>
+            ${equipped
+              ? `<span class="text-[10px] font-pixel text-[#38d9ff] shrink-0">EQUIPPED</span>`
+              : owned
+                ? `<button onclick="equipLaserGun(${g.id})" class="px-btn btn-cyan text-[10px] px-3 py-2 shrink-0">EQUIP</button>`
+                : `<button onclick="buyLaserGun(${g.id})" ${canBuy ? '' : 'disabled'} class="px-btn btn-emerald text-[10px] px-3 py-2 shrink-0">$${fmt(g.cost)}</button>`
+            }
+          </div>`;
+      });
+      return html;
+    }
+
+    function renderOpLasersSectionHtml() {
+      let html = `<div id="tool-sec-oplasers" class="font-pixel text-[9px] text-[#e056fd] pt-2">5-MIN OP LASER SHOOTERS</div>`;
+      LASER_SHOOTERS.forEach(l => {
+        const owned = state.ownedLasers.includes(l.id);
+        const equipped = state.equippedLaser === l.id;
+        const canBuy = !owned && canAfford(l.cost);
+        const c = l.color === 'rgb' ? '#ff5c77' : l.color;
+        html += `
+          <div class="p-3 bg-[#101324] border-4 ${equipped ? 'border-[#e056fd]' : 'border-[#2c355c]'} flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 bg-[#171b31] border-2 border-white/40 flex items-center justify-center shrink-0 p-1.5">${ICONS.laser(c)}</div>
+              <div class="min-w-0">
+                <div class="font-pixel text-[10px] sm:text-xs text-white truncate">${l.name}</div>
+                <div class="text-base text-slate-300 leading-tight mt-0.5">${l.desc}</div>
+                <div class="text-sm text-[#e056fd] font-bold">LEN ${l.length} | WID ${l.beamWidth} | x${l.cashMult} BASE</div>
+              </div>
+            </div>
+            ${equipped
+              ? `<span class="text-[10px] font-pixel text-[#e056fd] shrink-0">EQUIPPED</span>`
+              : owned
+                ? `<button onclick="equipLaser(${l.id})" class="px-btn btn-cyan text-[10px] px-3 py-2 shrink-0">EQUIP</button>`
+                : `<button onclick="buyLaser(${l.id})" ${canBuy ? '' : 'disabled'} class="px-btn btn-emerald text-[10px] px-3 py-2 shrink-0">$${fmt(l.cost)}</button>`
+            }
+          </div>`;
+      });
+      return html;
+    }
+
+    function openToolStoreModal(section = 'all') {
+      const adCost = getAutoDrillCost();
+      const navHtml = `
+        <div class="flex flex-wrap gap-1.5 pb-2 border-b-2 border-[#2c355c] sticky top-0 bg-[#171b31] z-10">
+          <button onclick="openToolStoreModal('all')" class="px-btn ${section === 'all' ? 'btn-amber' : 'btn-slate'} text-[8px] px-2.5 py-1.5">ALL</button>
+          <button onclick="openToolStoreModal('pickaxes')" class="px-btn ${section === 'pickaxes' ? 'btn-cyan' : 'btn-slate'} text-[8px] px-2.5 py-1.5">PICKAXES</button>
+          <button onclick="openToolStoreModal('torches')" class="px-btn ${section === 'torches' ? 'btn-amber' : 'btn-slate'} text-[8px] px-2.5 py-1.5">TORCHES</button>
+          <button onclick="openToolStoreModal('drills')" class="px-btn ${section === 'drills' ? 'btn-amber' : 'btn-slate'} text-[8px] px-2.5 py-1.5">DRILLS</button>
+          <button onclick="openToolStoreModal('autodrill')" class="px-btn ${section === 'autodrill' ? 'btn-emerald' : 'btn-slate'} text-[8px] px-2.5 py-1.5">AUTO-DRILL</button>
+          <button onclick="openToolStoreModal('laserguns')" class="px-btn ${section === 'laserguns' ? 'btn-cyan' : 'btn-slate'} text-[8px] px-2.5 py-1.5">LASER GUNS</button>
+          <button onclick="openToolStoreModal('oplasers')" class="px-btn ${section === 'oplasers' ? 'btn-magenta' : 'btn-slate'} text-[8px] px-2.5 py-1.5">5M LASERS</button>
+        </div>
+      `;
+
+      let sectionsHtml = '';
+      if (section === 'all') {
+        sectionsHtml =
+          renderPickaxesSectionHtml() +
+          renderTorchesSectionHtml() +
+          renderDrillsSectionHtml() +
+          renderAutoDrillBotHtml(adCost) +
+          renderLaserGunsSectionHtml() +
+          renderOpLasersSectionHtml();
+      } else if (section === 'pickaxes') {
+        sectionsHtml = renderPickaxesSectionHtml();
+      } else if (section === 'torches') {
+        sectionsHtml = renderTorchesSectionHtml();
+      } else if (section === 'drills') {
+        sectionsHtml = renderDrillsSectionHtml() + renderAutoDrillBotHtml(adCost);
+      } else if (section === 'autodrill') {
+        sectionsHtml = renderAutoDrillBotHtml(adCost);
+      } else if (section === 'laserguns') {
+        sectionsHtml = renderLaserGunsSectionHtml();
+      } else if (section === 'oplasers') {
+        sectionsHtml = renderOpLasersSectionHtml();
+      }
+
+      openModal('TOOL STORE', navHtml + sectionsHtml);
+    }
+
+    window.buyShopTorch = function(id) {
+      const tc = TORCH_ITEMS.find(x => x.id === id);
+      if (!tc || (state.torchLevel || 0) >= tc.level || !spendCash(tc.cost)) return;
+      state.torchLevel = tc.level;
+      playSfx('chest');
+      showToast(`Equipped ${tc.name}!`);
+      updateHUD();
+      saveGame();
+      openToolStoreModal('torches');
+    };
+
+    function mineCircleAt(wx, wy, rad, toolColor, isDrill, fromAuto = false) {
+      const r = Math.ceil(rad);
+      const r2 = rad * rad;
+      const x0 = Math.max(0, Math.floor(wx - r));
+      const x1 = Math.min(GRID - 1, Math.ceil(wx + r));
+      const y0 = Math.max(0, Math.floor(wy - r));
+      const y1 = Math.min(GRID - 1, Math.ceil(wy + r));
+
+      const cashMult = (hasPotion('cash2x') ? 2 : 1) * getRebirthMult() * getComboMult() * (1 + getEnchantLv('fortune') * 0.25);
+      const luckyBonus = hasPotion('lucky') ? 1.6 : 1;
+      let earned = 0;
+      let newlyMined = 0;
+      let gotRare = false;
+      let rareTierMax = 0;
+
+      for (let y = y0; y <= y1; y++) {
+        const dy = y - wy;
+        const row = y * GRID;
+        for (let x = x0; x <= x1; x++) {
+          const dx = x - wx;
+          if (dx * dx + dy * dy <= r2) {
+            const i = row + x;
+            const tier = pixelTiers[i];
+            if (tier > 0) {
+              newlyMined++;
+              let val = TIER_VALUES[tier] * cashMult;
+              if (tier >= 2) {
+                val = Math.round(val * luckyBonus);
+                state.rareMined++;
+                gotRare = true;
+                if (tier > rareTierMax) rareTierMax = tier;
+                if (tier === 8) state.rgbMined++;
+              }
+              earned += val;
+              paintFloorPixel(x, y);
+            }
+          }
+        }
+      }
+
+      if (newlyMined > 0) {
+        state.mined += newlyMined;
+        if (!state.infiniteCash) state.cash += earned;
+        if (!fromAuto) {
+          comboCount += Math.min(5, newlyMined);
+          comboTimer = 2.6;
+        }
+        worldDirty = true;
+        if (!fromAuto) {
+          playSfx(gotRare ? 'rare' : (isDrill ? 'drill' : 'mine'));
+          if (isDrill && rad >= 5) screenShake = Math.min(1.8, screenShake + 0.35 + rad * 0.04);
+          if (gotRare && rareTierMax >= 4) hitstopTimer = 0.02;
+        }
+
+        if (!fromAuto || gotRare) {
+          if (gotRare && rareTierMax >= 3) {
+            popups.push({
+              x: wx, y: wy,
+              text: `${TIER_NAMES[rareTierMax]}! +$${fmt(earned)}`,
+              color: rareTierMax === 8 ? '#e056fd' : '#ffd43b',
+              life: 0.9, vy: -18
+            });
+          } else if (!fromAuto) {
+            popups.push({
+              x: wx, y: wy,
+              text: `+$${fmt(earned)}`,
+              color: '#2ee59d',
+              life: 0.65, vy: -14
+            });
+          }
+        }
+
+        const count = fromAuto ? 2 : Math.min(14, 4 + Math.floor(rad * 0.7));
+        for (let i = 0; i < count; i++) {
+          if (particles.length > 260) break;
+          const isRgb = toolColor === 'rgb';
+          const hue = (performance.now() * 0.6 + i * 40) % 360;
+          particles.push({
+            x: wx + (Math.random() - 0.5) * rad * 0.85,
+            y: wy + (Math.random() - 0.5) * rad * 0.85,
+            vx: (Math.random() - 0.5) * (isDrill ? 42 : 32),
+            vy: -12 - Math.random() * 24,
+            size: Math.max(1, rad * 0.2),
+            color: isRgb ? `hsl(${hue}, 100%, 60%)` : (i === 0 ? '#ffffff' : toolColor),
+            life: 0.25 + Math.random() * 0.2,
+            maxLife: 0.45,
+          });
+        }
+      }
+      return newlyMined;
+    }
+
+    function findFrontSolidPoint(maxReach) {
+      const cosA = Math.cos(aimAngle);
+      const sinA = Math.sin(aimAngle);
+      const startDist = 2.0;
+      const endDist = Math.max(startDist + 1.0, maxReach);
+      for (let d = startDist; d <= endDist; d += 0.6) {
+        const px = state.ballX + cosA * d;
+        const py = state.ballY + sinA * d;
+        if (isSolid(px, py)) {
+          return { x: px, y: py, hit: true };
+        }
+      }
+      return {
+        x: state.ballX + cosA * Math.min(endDist, 4.2),
+        y: state.ballY + sinA * Math.min(endDist, 4.2),
+        hit: false,
+      };
+    }
+
+    // --- 9. PICKAXE & DRILL MINING LOGIC ---
+    function performPickaxeSwing(tool) {
+      if (returningToBase) return;
+      const usesFuel = !!tool.isDrill;
+      const curDur = getCurrentToolDurability(tool);
+
+      if (usesFuel && !state.griefFuelInfinite && (state.fuel || 0) <= 0) {
+        showToast('Out of drill fuel! Click BACK TO BASE on the left to recharge.');
+        state.autoDig = false;
+        isSwinging = false;
+        return;
+      }
+      if (!usesFuel && curDur <= 0) {
+        state.autoDig = false;
+        isSwinging = false;
+        showToast(`${tool.name} broke! Click BACK TO BASE to repair pickaxes.`);
+        return;
+      }
+
+      const rad = tool.radius * (hasPotion('radius') ? 1.5 : 1) * (1 + getEnchantLv('efficiency') * 0.15);
+      const reach = Math.max(tool.range, 4.2);
+      const front = findFrontSolidPoint(reach);
+      const minedCount = mineCircleAt(front.x, front.y, rad, tool.color, !!tool.isDrill, false);
+
+      if (minedCount === 0 && !front.hit) {
+        const fx = state.ballX + Math.cos(aimAngle) * 3.0;
+        const fy = state.ballY + Math.sin(aimAngle) * 3.0;
+        mineCircleAt(fx, fy, Math.max(2.4, rad * 0.8), tool.color, !!tool.isDrill, false);
+      }
+
+      if (usesFuel) {
+        if (state.griefFuelInfinite) {
+          state.fuel = state.maxFuel || 100;
+        } else {
+          const fuelCost = tool.isLaserGun ? 0.35 : 0.65;
+          state.fuel = Math.max(0, (state.fuel || 0) - fuelCost);
+        }
+        const durCost = Math.max(1, Math.ceil((minedCount || 1) * 0.25));
+        state.toolDurability[tool.key] = Math.max(0, curDur - durCost);
+        if (!state.griefFuelInfinite && state.fuel <= 0) {
+          state.autoDig = false;
+          isSwinging = false;
+          showToast('Drill fuel empty! Click BACK TO BASE to recharge.');
+        } else if (state.toolDurability[tool.key] <= 0) {
+          showToast(`${tool.name} is worn (0% DUR). Click REPAIR for the Fisch minigame!`);
+        }
+      } else {
+        const durCost = Math.max(1, Math.ceil((minedCount || 1) * 0.55));
+        state.toolDurability[tool.key] = Math.max(0, curDur - durCost);
+        if (state.toolDurability[tool.key] <= 0) {
+          state.autoDig = false;
+          isSwinging = false;
+          showToast(`${tool.name} broke! Click BACK TO BASE to repair.`);
+        }
+      }
+    }
+
+    function detonateNuke() {
+      if (!spendCash(NUKE_COST)) {
+        showToast('Need $100,000 for a Nuke!');
+        return;
+      }
+      const bx = state.ballX;
+      const by = state.ballY;
+      const mined = mineCircleAt(bx, by, NUKE_RADIUS, 'rgb', true, false);
+      screenShake = 3.2;
+      hitstopTimer = 0.05;
+      playSfx('nuke');
+      shockwaves.push({ x: bx, y: by, r: 4, maxR: NUKE_RADIUS * 1.45, life: 0.75, maxLife: 0.75 });
+      for (let i = 0; i < 90; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 18 + Math.random() * 85;
+        particles.push({
+          x: bx, y: by,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          size: 2.2 + Math.random() * 2.5,
+          color: i % 3 === 0 ? '#ffd43b' : (i % 3 === 1 ? '#ff5c77' : '#ffffff'),
+          life: 0.45 + Math.random() * 0.45,
+          maxLife: 0.9,
+        });
+      }
+      popups.push({ x: bx, y: by - 8, text: `NUKE! -${mined.toLocaleString()} PX`, color: '#ff5c77', life: 1.4, vy: -22 });
+      updateHUD();
+      saveGame();
+    }
+
+    function fireOpLaserShooter() {
+      const laser = getEquippedLaser();
+      if (!laser) {
+        showToast('Buy an OP Laser Shooter ($10,000+) in LASERS!');
+        openLasersModal();
+        return;
+      }
+      const rem = getLaserCooldownRemaining();
+      if (rem > 0) {
+        showToast(`Laser recharging! ${fmtTime(rem)} left`);
+        return;
+      }
+
+      state.laserLastFiredSec = state.playtimeSec;
+      const lonMult = getLaserLongevityMult();
+      const width = laser.beamWidth * Math.min(2.6, 1 + (lonMult - 1) * 0.25);
+      const length = laser.length * Math.min(2.2, 1 + (lonMult - 1) * 0.2);
+      const bx = state.ballX;
+      const by = state.ballY;
+      const cosA = Math.cos(aimAngle);
+      const sinA = Math.sin(aimAngle);
+      const x2 = Math.max(0, Math.min(GRID - 1, bx + cosA * length));
+      const y2 = Math.max(0, Math.min(GRID - 1, by + sinA * length));
+
+      const steps = Math.ceil(length / Math.max(2, width * 0.5));
+      let totalMined = 0;
+      const prevCash = state.cash;
+
+      for (let s = 0; s <= steps; s++) {
+        const t = s / Math.max(1, steps);
+        const px = bx + (x2 - bx) * t;
+        const py = by + (y2 - by) * t;
+        totalMined += mineCircleAt(px, py, width * 0.55, laser.color, true, false);
+      }
+
+      if (!state.infiniteCash) {
+        const gained = Math.max(0, state.cash - prevCash);
+        const bonus = Math.floor(gained * (laser.cashMult * lonMult - 1));
+        state.cash += bonus;
+      }
+
+      activeLaserBeams.push({
+        x1: bx, y1: by, x2, y2,
+        width,
+        color: laser.color,
+        life: 0.9,
+        maxLife: 0.9,
+      });
+      screenShake = 3.6;
+      hitstopTimer = 0.06;
+      playSfx('nuke');
+      popups.push({
+        x: bx + cosA * 18,
+        y: by + sinA * 18,
+        text: `OP LASER x${(laser.cashMult * lonMult).toFixed(1)}! -${totalMined.toLocaleString()} PX`,
+        color: '#38d9ff',
+        life: 1.6,
+        vy: -20,
+      });
+      saveGame();
+      updateHUD();
+    }
+
+    function fireDoomLaser() {
+      if (state.doomLaserUsed) {
+        showToast('Doom Laser was already used once!');
+        return;
+      }
+      if (!spendCash(DOOM_LASER_COST)) {
+        showToast('Need $500B for the one-time Doom Laser!');
+        return;
+      }
+
+      state.doomLaserUsed = true;
+      const bx = state.ballX;
+      const by = state.ballY;
+      const cosA = Math.cos(aimAngle);
+      const sinA = Math.sin(aimAngle);
+      const farDist = GRID * 2.2; // Blasts all the way past the map edge
+      const x2 = bx + cosA * farDist;
+      const y2 = by + sinA * farDist;
+
+      // Carve a 500-pixel-wide corridor across the entire map along aimAngle
+      const halfW = DOOM_LASER_WIDTH * 0.5;
+      const perpX = -sinA;
+      const perpY = cosA;
+      const steps = Math.ceil(GRID / 18);
+      let totalMined = 0;
+
+      for (let s = 0; s <= steps; s++) {
+        const dist = (s / steps) * GRID * 1.45;
+        const cx = bx + cosA * dist;
+        const cy = by + sinA * dist;
+        for (let offset = -halfW + 18; offset <= halfW - 18; offset += 36) {
+          const px = cx + perpX * offset;
+          const py = cy + perpY * offset;
+          if (px >= 0 && px < GRID && py >= 0 && py < GRID) {
+            totalMined += mineCircleAt(px, py, 24, '#ff2a85', true, false);
+          }
+        }
+      }
+
+      activeLaserBeams.push({
+        x1: bx - cosA * 80,
+        y1: by - sinA * 80,
+        x2,
+        y2,
+        width: DOOM_LASER_WIDTH,
+        color: '#ff2a85',
+        life: 2.2,
+        maxLife: 2.2,
+      });
+      screenShake = 8.0;
+      hitstopTimer = 0.14;
+      playSfx('nuke');
+      popups.push({
+        x: bx + cosA * 24,
+        y: by + sinA * 24,
+        text: `DOOM LASER! -${totalMined.toLocaleString()} PX`,
+        color: '#ff2a85',
+        life: 2.5,
+        vy: -24,
+      });
+      saveGame();
+      updateHUD();
+    }
+
+    // --- 10. MAIN LOOP ---
+    let lastTime = performance.now();
+    let hudTimer = 0;
+    let rgbTimer = 0;
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (gameStarted) {
+        state.playtimeSec += dt;
+        state.dayCycleSec = ((state.dayCycleSec || 0) + dt) % 180;
+      }
+
+      if (comboTimer > 0) {
+        comboTimer -= dt;
+        if (comboTimer <= 0) comboCount = 0;
+      }
+
+      if (gameStarted) {
+        crateSpawnTimer -= dt;
+        if (crateSpawnTimer <= 0 && luckyCrates.length < 3) {
+          crateSpawnTimer = 16 + Math.random() * 10;
+          const ang = Math.random() * Math.PI * 2;
+          const dist = 10 + Math.random() * 16;
+          const cx = Math.max(6, Math.min(GRID - 7, state.ballX + Math.cos(ang) * dist));
+          const cy = Math.max(6, Math.min(GRID - 7, state.ballY + Math.sin(ang) * dist));
+          mineCircleAt(cx, cy, 2.2, '#ffd43b', false, true);
+          luckyCrates.push({ x: cx, y: cy, life: 45 });
+        }
+        for (let i = luckyCrates.length - 1; i >= 0; i--) {
+          const cr = luckyCrates[i];
+          cr.life -= dt;
+          if (Math.hypot(cr.x - state.ballX, cr.y - state.ballY) < 4.5) {
+            const bonus = Math.round((850 + state.mined * 0.08) * getRebirthMult());
+            if (!state.infiniteCash) state.cash += bonus;
+            playSfx('chest');
+            popups.push({ x: cr.x, y: cr.y - 3, text: `CRATE! +$${fmt(bonus)}`, color: '#ffd43b', life: 1.3, vy: -18 });
+            showToast(`Lucky Crate! +$${fmt(bonus)}`);
+            luckyCrates.splice(i, 1);
+            continue;
+          }
+          if (cr.life <= 0) luckyCrates.splice(i, 1);
+        }
+      }
+
+      if (hitstopTimer > 0) {
+        hitstopTimer -= dt;
+      } else {
+        rgbTimer += dt;
+        if (rgbTimer > 0.1 && rgbCoords.length > 0) {
+          rgbTimer = 0;
+          const phase = now * 0.005;
+          for (let k = 0; k < rgbCoords.length; k++) {
+            const i = rgbCoords[k];
+            if (pixelTiers[i] === 8) {
+              const p4 = i * 4;
+              worldData[p4]     = Math.floor(127 + 127 * Math.sin(phase + k));
+              worldData[p4 + 1] = Math.floor(127 + 127 * Math.sin(phase + k + 2.09));
+              worldData[p4 + 2] = Math.floor(127 + 127 * Math.sin(phase + k + 4.18));
+              worldDirty = true;
+            }
+          }
+        }
+
+        if (worldDirty) {
+          worldCtx.putImageData(worldImg, 0, 0);
+          worldDirty = false;
+        }
+
+        zoom += (targetZoom - zoom) * Math.min(1, dt * 10);
+
+        const tool = getActiveToolObj();
+        const modalOpen = !document.getElementById('modal-overlay').classList.contains('hidden');
+
+        if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 8);
+        if (isSwinging && tool.isDrill) drillSpin += dt * 45;
+        else drillSpin += dt * 4;
+
+        if (gameStarted && !modalOpen) {
+          if (returningToBase) {
+            const dx = 500 - state.ballX;
+            const dy = 500 - state.ballY;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 2.2) {
+              aimAngle = Math.atan2(dy, dx);
+              const rtSpeed = 62;
+              const nx = state.ballX + (dx / dist) * rtSpeed * dt;
+              const ny = state.ballY + (dy / dist) * rtSpeed * dt;
+              if (canStandAt(nx, state.ballY, 1.4)) state.ballX = nx;
+              if (canStandAt(state.ballX, ny, 1.4)) state.ballY = ny;
+              if (Math.hypot(state.ballX - nx, state.ballY - ny) < 0.05) {
+                mineCircleAt(state.ballX + Math.cos(aimAngle) * 2.5, state.ballY + Math.sin(aimAngle) * 2.5, 2.2, '#38d9ff', true, true);
+              }
+              ballBob += dt * 18;
+            } else {
+              state.fuel = Math.min(state.maxFuel || 100, (state.fuel || 0) + dt * 45);
+              // Only recharge fuel at BASE; pickaxes break permanently when durability hits 0
+              if (state.fuel >= (state.maxFuel || 100)) {
+                returningToBase = false;
+                if (baseRechargeNoticeTimer <= 0) {
+                  baseRechargeNoticeTimer = 2;
+                  showToast('BASE recharged drill fuel!');
+                }
+              }
+            }
+          } else {
+            let mx = joyVecX;
+            let my = joyVecY;
+            if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+            if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+            if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+            if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+            const mag = Math.hypot(mx, my);
+            const colRadius = 1.6;
+
+            if (mag > 0) {
+              mx /= mag; my /= mag;
+              const speed = (hasPotion('speed') ? 54 : 32);
+              const nextX = state.ballX + mx * speed * dt;
+              const nextY = state.ballY + my * speed * dt;
+              if (canStandAt(nextX, state.ballY, colRadius)) state.ballX = nextX;
+              if (canStandAt(state.ballX, nextY, colRadius)) state.ballY = nextY;
+              ballBob += dt * 14;
+            } else {
+              ballBob += dt * 3;
+            }
+
+            const wp = screenToWorld(pointerX, pointerY);
+            aimAngle = Math.atan2(wp.y - state.ballY, wp.x - state.ballX);
+
+            if (swingCooldown > 0) swingCooldown -= dt;
+            if (swingAnim > 0) swingAnim = Math.max(0, swingAnim - dt * 5.2);
+
+            const wantsMine = isSwinging || state.autoDig;
+            const canMine = tool.isDrill ? (state.fuel || 0) > 0 : getCurrentToolDurability(tool) > 0;
+            if (wantsMine && swingCooldown <= 0 && canMine) {
+              const hasteMult = (hasPotion('haste') ? 0.5 : 1) * Math.pow(0.9, getEnchantLv('haste'));
+              swingCooldown = tool.cooldown * hasteMult;
+              swingAnim = 1.0;
+              performPickaxeSwing(tool);
+            }
+          }
+        } else {
+          ballBob += dt * 3;
+          aimAngle = Math.sin(now * 0.0012) * 0.45;
+        }
+        if (baseRechargeNoticeTimer > 0) baseRechargeNoticeTimer -= dt;
+
+        if (gameStarted && state.autoDrills.length > 0) {
+          for (let i = 0; i < state.autoDrills.length; i++) {
+            const ad = state.autoDrills[i];
+            ad.timer = (ad.timer || 0) - dt;
+            if (ad.timer <= 0) {
+              ad.timer = 0.22;
+              const ang = ad.angle || 0;
+              const tx = ad.x + Math.cos(ang) * 3.0;
+              const ty = ad.y + Math.sin(ang) * 3.0;
+              const mined = mineCircleAt(tx, ty, 3.0, '#ffd43b', true, true);
+              if (mined === 0) {
+                ad.angle = ang + (Math.random() - 0.5) * 1.4;
+                const nx = ad.x + Math.cos(ad.angle) * 1.2;
+                const ny = ad.y + Math.sin(ad.angle) * 1.2;
+                if (canStandAt(nx, ny, 1.2)) { ad.x = nx; ad.y = ny; }
+              }
+            }
+          }
+        }
+      }
+
+      camX += (state.ballX - camX) * Math.min(1, dt * 8);
+      camY += (state.ballY - camY) * Math.min(1, dt * 8);
+
+      // --- RENDER ---
+      ensureWorldImageReady();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#0d1226';
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      const shakeX = screenShake > 0 ? (Math.random() - 0.5) * screenShake * 3 : 0;
+      const shakeY = screenShake > 0 ? (Math.random() - 0.5) * screenShake * 3 : 0;
+
+      ctx.save();
+      ctx.translate(viewW / 2 + shakeX, viewH / 2 + shakeY);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-camX, -camY);
+
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(worldCanvas, 0, 0);
+
+      ctx.strokeStyle = '#38d9ff';
+      ctx.lineWidth = Math.max(1 / zoom, 1);
+      ctx.strokeRect(0, 0, GRID, GRID);
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(56, 217, 255, 0.22)';
+      ctx.fillRect(485, 485, 30, 30);
+      ctx.strokeStyle = 'rgba(56, 217, 255, 0.65)';
+      ctx.lineWidth = Math.max(0.5, 1.5 / zoom);
+      ctx.strokeRect(485, 485, 30, 30);
+      ctx.fillStyle = '#a5f3ff';
+      ctx.font = `bold ${Math.max(4, 24 / zoom)}px "Press Start 2P", monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText('BASE', 500, 482);
+      ctx.restore();
+
+      for (const lm of WORLD_LANDMARKS) {
+        const isVillage = lm.kind === 'village';
+        const isRuins = lm.kind === 'ruins';
+        const isSpire = lm.kind === 'spire';
+        const box = isVillage ? 22 : (isRuins || isSpire ? 18 : 14);
+        ctx.save();
+        ctx.fillStyle = isVillage ? 'rgba(20, 83, 45, 0.72)' : (isRuins ? 'rgba(54, 83, 20, 0.75)' : (isSpire ? 'rgba(49, 16, 66, 0.75)' : 'rgba(15, 23, 42, 0.78)'));
+        ctx.fillRect(lm.x - box / 2, lm.y - box / 2, box, box);
+        ctx.strokeStyle = lm.color;
+        ctx.lineWidth = Math.max(0.8, 2 / zoom);
+        ctx.strokeRect(lm.x - box / 2, lm.y - box / 2, box, box);
+
+        if (isVillage) {
+          ctx.fillStyle = '#e83b5d';
+          ctx.fillRect(lm.x - 7, lm.y - 5, 5, 3);
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(lm.x - 7, lm.y - 2, 5, 4);
+          ctx.fillStyle = '#38d9ff';
+          ctx.fillRect(lm.x + 2, lm.y - 5, 5, 3);
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(lm.x + 2, lm.y - 2, 5, 4);
+          ctx.fillStyle = '#ffd43b';
+          ctx.fillRect(lm.x - 1.5, lm.y + 3, 3, 3);
+        } else if (isRuins) {
+          // Broken pillars & arch
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillRect(lm.x - 6, lm.y - 4, 3, 9);
+          ctx.fillRect(lm.x + 3, lm.y - 2, 3, 7);
+          ctx.fillRect(lm.x - 6, lm.y - 5, 9, 2);
+        } else if (isSpire) {
+          // Stepped spire + glowing crystal
+          ctx.fillStyle = lm.color;
+          ctx.fillRect(lm.x - 2, lm.y - 7, 4, 4);
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(lm.x - 4, lm.y - 3, 8, 9);
+        } else {
+          ctx.fillStyle = '#020617';
+          ctx.fillRect(lm.x - 4, lm.y - 2, 8, 6);
+        }
+
+        ctx.fillStyle = lm.color;
+        ctx.font = `bold ${Math.max(4, 16 / zoom)}px "Press Start 2P", monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillText(lm.name.toUpperCase(), lm.x, lm.y - box / 2 - 2);
+        ctx.restore();
+      }
+
+      for (let i = 0; i < luckyCrates.length; i++) {
+        const cr = luckyCrates[i];
+        const pulse = Math.sin(now * 0.01 + i) * 0.5;
+        ctx.save();
+        ctx.translate(cr.x, cr.y + pulse);
+        ctx.fillStyle = '#090b14';
+        ctx.fillRect(-2.1, -2.1, 4.2, 4.2);
+        ctx.fillStyle = '#ff5c77';
+        ctx.fillRect(-1.7, -1.7, 3.4, 3.4);
+        ctx.fillStyle = '#ffd43b';
+        ctx.fillRect(-0.5, -1.7, 1.0, 3.4);
+        ctx.fillRect(-1.7, -0.5, 3.4, 1.0);
+        ctx.restore();
+      }
+
+      for (let i = 0; i < state.autoDrills.length; i++) {
+        const ad = state.autoDrills[i];
+        ctx.save();
+        ctx.translate(ad.x, ad.y);
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.fillRect(-1.8, 1.2, 3.6, 0.9);
+        ctx.rotate(ad.angle || 0);
+        ctx.fillStyle = '#090b14';
+        ctx.fillRect(-2.1, -1.7, 4.2, 3.4);
+        ctx.fillStyle = '#f08a18';
+        ctx.fillRect(-1.7, -1.3, 3.0, 2.6);
+        ctx.fillStyle = '#2ee59d';
+        ctx.fillRect(-1.1, -0.5, 0.8, 1.0);
+        const bitJitter = Math.sin(now * 0.04 + i) * 0.25;
+        ctx.fillStyle = '#ffd43b';
+        ctx.fillRect(1.3, -1.1 + bitJitter, 1.2, 2.2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(2.5, -0.5 + bitJitter, 1.1, 1.0);
+        ctx.restore();
+      }
+
+      // Draw active OP laser beams
+      for (let i = activeLaserBeams.length - 1; i >= 0; i--) {
+        const b = activeLaserBeams[i];
+        b.life -= dt;
+        if (b.life <= 0) { activeLaserBeams.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, b.life / b.maxLife);
+        ctx.strokeStyle = b.color === 'rgb' ? `hsl(${(now * 0.7) % 360},100%,60%)` : b.color;
+        ctx.lineWidth = b.width;
+        ctx.beginPath();
+        ctx.moveTo(b.x1, b.y1);
+        ctx.lineTo(b.x2, b.y2);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(1, b.width * 0.35);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 40 * dt;
+        p.life -= dt;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(Math.floor(p.x), Math.floor(p.y), Math.max(1, p.size), Math.max(1, p.size));
+      }
+      ctx.globalAlpha = 1;
+
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.life -= dt;
+        if (sw.life <= 0) { shockwaves.splice(i, 1); continue; }
+        const progress = 1 - sw.life / sw.maxLife;
+        const curR = sw.r + (sw.maxR - sw.r) * progress;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife);
+        ctx.strokeStyle = progress < 0.5 ? '#ffd43b' : '#ff5c77';
+        ctx.lineWidth = Math.max(1.5, 6 / zoom);
+        ctx.strokeRect(sw.x - curR, sw.y - curR, curR * 2, curR * 2);
+        ctx.restore();
+      }
+
+      const tool = getActiveToolObj();
+      if (gameStarted) {
+        const front = findFrontSolidPoint(Math.max(tool.range, 4.2));
+        const rad = tool.radius * (hasPotion('radius') ? 1.5 : 1);
+        ctx.strokeStyle = tool.color === 'rgb' ? `hsl(${(now * 0.4) % 360},100%,65%)` : tool.color;
+        ctx.lineWidth = Math.max(0.5, 1.5 / zoom);
+        ctx.globalAlpha = 0.65;
+        ctx.strokeRect(front.x - rad, front.y - rad, rad * 2, rad * 2);
+        ctx.globalAlpha = 1;
+      }
+
+      const bobOffset = Math.abs(Math.sin(ballBob)) * Math.max(0.6, 2.2 / zoom);
+      const ballR = 2.0;
+
+      ctx.save();
+      ctx.globalAlpha = 0.14;
+      ctx.fillStyle = '#38d9ff';
+      ctx.fillRect(state.ballX - 5.5, state.ballY - 5.5, 11, 11);
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(state.ballX, state.ballY);
+
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillRect(-ballR * 0.8, ballR * 0.7, ballR * 1.6, ballR * 0.45);
+
+      ctx.translate(0, -bobOffset);
+
+      ctx.fillStyle = '#090b14';
+      ctx.fillRect(-ballR - 0.3, -ballR + 0.3, (ballR + 0.3) * 2, (ballR - 0.3) * 2);
+      ctx.fillRect(-ballR + 0.3, -ballR - 0.3, (ballR - 0.3) * 2, (ballR + 0.3) * 2);
+      ctx.fillStyle = '#38d9ff';
+      ctx.fillRect(-ballR, -ballR, ballR * 2, ballR * 2);
+      ctx.fillStyle = '#a5f3ff';
+      ctx.fillRect(-ballR + 0.4, -ballR + 0.4, ballR * 0.8, ballR * 0.6);
+
+      const ex = Math.cos(aimAngle) * 0.45;
+      const ey = Math.sin(aimAngle) * 0.45;
+      ctx.fillStyle = '#090b14';
+      ctx.fillRect(ex - 0.9, ey - 0.5, 0.55, 0.8);
+      ctx.fillRect(ex + 0.35, ey - 0.5, 0.55, 0.8);
+
+      const pColor = tool.color === 'rgb' ? `hsl(${(now * 0.5) % 360},100%,60%)` : tool.color;
+      if (tool.isDrill) {
+        ctx.rotate(aimAngle);
+        const recoil = isSwinging ? Math.sin(drillSpin) * 0.35 : 0;
+        const wobble = isSwinging ? Math.cos(drillSpin * 1.4) * 0.2 : 0;
+        ctx.fillStyle = '#090b14';
+        ctx.fillRect(ballR * 0.35 - recoil, -1.35 + wobble, 2.5, 2.7);
+        ctx.fillStyle = tool.body || '#7c2d12';
+        ctx.fillRect(ballR * 0.35 + 0.25 - recoil, -1.1 + wobble, 2.0, 2.2);
+        ctx.fillStyle = pColor;
+        ctx.fillRect(ballR * 0.35 + 2.25 - recoil, -0.95 + wobble, 1.3, 1.9);
+        ctx.fillRect(ballR * 0.35 + 3.55 - recoil, -0.55 + wobble, 1.1, 1.1);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(ballR * 0.35 + 4.45 - recoil, -0.25 + wobble, 0.7, 0.5);
+      } else {
+        const swingOffset = swingAnim > 0 ? Math.sin(swingAnim * Math.PI) * 1.25 - 0.45 : -0.3;
+        ctx.rotate(aimAngle + swingOffset);
+        ctx.fillStyle = tool.handle;
+      ctx.fillRect(ballR * 0.5, -0.35, 3.8, 0.7);
+      ctx.fillStyle = '#090b14';
+      ctx.fillRect(ballR * 0.5 + 2.9, -2.1, 1.3, 4.2);
+      ctx.fillStyle = pColor;
+      ctx.fillRect(ballR * 0.5 + 3.1, -1.8, 0.9, 3.6);
+    }
+    ctx.restore();
+
+    // Always-visible pixelated torch mounted directly on the player ball
+    const ballScreenX = viewW / 2 + (state.ballX - camX) * zoom + shakeX;
+    const ballScreenY = viewH / 2 + (state.ballY - camY) * zoom + shakeY;
+    const torchR = getTorchRadiusPx();
+    const flick = Math.sin(now * 0.016) * 0.28;
+    const torchOffsetX = Math.cos(aimAngle) * 1.1;
+    const torchOffsetY = Math.sin(aimAngle) * 0.6 - bobOffset - ballR * 0.75;
+    const tx = ballScreenX + torchOffsetX * zoom;
+    const ty = ballScreenY + torchOffsetY * zoom;
+    const tSize = Math.max(8, Math.min(20, zoom * 1.35));
+
+    // Day/Night darkness overlay + Torch illumination around the player ball
+    const darkness = getNightDarkness();
+    if (darkness > 0.02) {
+      const lightRadius = torchR > 0 ? Math.max(52, torchR * (zoom / 5)) : 34;
+      const pxStep = Math.max(8, Math.round(Math.min(18, zoom * 2.2)));
+      const snapX = Math.floor(ballScreenX / pxStep) * pxStep;
+      const snapY = Math.floor(ballScreenY / pxStep) * pxStep;
+
+      ctx.save();
+      ctx.fillStyle = `rgba(5, 8, 22, ${darkness.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.rect(0, 0, viewW, viewH);
+
+      // Stepped pixel cutout directly around the player
+      const stepRadius = Math.ceil(lightRadius / pxStep);
+      for (let gy = -stepRadius; gy <= stepRadius; gy++) {
+        for (let gx = -stepRadius; gx <= stepRadius; gx++) {
+          const distSq = gx * gx + gy * gy;
+          if (distSq <= stepRadius * stepRadius) {
+            const rx = snapX + gx * pxStep;
+            const ry = snapY + gy * pxStep;
+            ctx.rect(rx + pxStep, ry, -pxStep, pxStep);
+          }
+        }
+      }
+      ctx.fill('evenodd');
+
+      if (torchR > 0) {
+        // Pixelated warm aura anchored right on the player's cutout edge
+        for (let gy = -stepRadius - 1; gy <= stepRadius + 1; gy++) {
+          for (let gx = -stepRadius - 1; gx <= stepRadius + 1; gx++) {
+            const dist = Math.hypot(gx, gy);
+            const rx = snapX + gx * pxStep;
+            const ry = snapY + gy * pxStep;
+            if (dist >= stepRadius - 0.6 && dist <= stepRadius + 0.85) {
+              ctx.fillStyle = ((gx + gy) & 1) ? 'rgba(255, 159, 67, 0.28)' : 'rgba(255, 212, 59, 0.20)';
+              ctx.fillRect(rx, ry, pxStep, pxStep);
+            } else if (dist < stepRadius * 0.6 && ((gx * 3 + gy) & 1) === 0) {
+              ctx.fillStyle = 'rgba(255, 236, 153, 0.14)';
+              ctx.fillRect(rx, ry, pxStep, pxStep);
+            }
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    // Draw the torch sprite on the player
+    ctx.save();
+    if (torchR > 0) {
+      ctx.fillStyle = 'rgba(255, 196, 61, 0.22)';
+      ctx.fillRect(tx - tSize * 1.1, ty - tSize * 1.2, tSize * 2.2, tSize * 2.2);
+    }
+    ctx.fillStyle = '#090b14';
+    ctx.fillRect(tx - tSize * 0.35, ty - tSize * 0.1, tSize * 0.7, tSize * 1.1);
+    ctx.fillStyle = '#8b5a2b';
+    ctx.fillRect(tx - tSize * 0.22, ty, tSize * 0.44, tSize * 0.9);
+    ctx.fillStyle = '#ff9f43';
+    ctx.fillRect(tx - tSize * 0.48, ty - tSize * 0.55 + flick, tSize * 0.96, tSize * 0.65);
+    ctx.fillStyle = '#fef9c3';
+    ctx.fillRect(tx - tSize * 0.26, ty - tSize * 0.88 + flick, tSize * 0.52, tSize * 0.45);
+    ctx.restore();
+
+    hudTimer += dt;
+      if (hudTimer > 0.12) {
+        hudTimer = 0;
+        updateHUD();
+      }
+
+      minimapTimer += dt;
+      if (gameStarted && minimapTimer > 0.125) {
+        minimapTimer = 0;
+        renderMinimap();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    function breakEquippedPickaxe(tool) {
+      state.autoDig = false;
+      isSwinging = false;
+      const pickId = typeof tool.id === 'number' ? tool.id : -1;
+      if (pickId >= 0) {
+        state.ownedTools = state.ownedTools.filter(id => id !== pickId);
+        delete state.toolDurability[`pk_${pickId}`];
+      }
+      if (state.ownedTools.length > 0) {
+        state.equippedType = 'pickaxe';
+        state.equippedTool = state.ownedTools[state.ownedTools.length - 1];
+      } else if (state.ownedDrills.length > 0) {
+        state.equippedType = 'drill';
+        state.equippedDrill = state.ownedDrills[state.ownedDrills.length - 1];
+      } else {
+        // Emergency splintered Wood Pickaxe fallback so you're never soft-locked
+        state.ownedTools = [0];
+        state.equippedType = 'pickaxe';
+        state.equippedTool = 0;
+        state.toolDurability['pk_0'] = PICKAXES[0].durability || 220;
+      }
+      playSfx('nuke');
+      showToast(`${tool.name} BROKE! Only drills can be repaired.`);
+      hydrateStaticIcons();
+      updateHUD();
+      saveGame();
+    }
+
+    function renderMinimap() {
+      const mm = document.getElementById('minimap-canvas');
+      if (!mm) return;
+      const mctx = mm.getContext('2d');
+      const w = mm.width;
+      const h = mm.height;
+      mctx.fillStyle = '#090b14';
+      mctx.fillRect(0, 0, w, h);
+
+      const step = 10;
+      for (let y = 0; y < GRID; y += step) {
+        const my = Math.floor((y / GRID) * h);
+        const row = y * GRID;
+        for (let x = 0; x < GRID; x += step) {
+          const tier = pixelTiers[row + x];
+          if (tier === 0) {
+            mctx.fillStyle = '#1b233a';
+            mctx.fillRect(Math.floor((x / GRID) * w), my, 1, 1);
+          } else if (tier >= 5) {
+            mctx.fillStyle = tier === 8 ? '#ff5c77' : '#38d9ff';
+            mctx.fillRect(Math.floor((x / GRID) * w), my, 2, 2);
+          }
+        }
+      }
+
+      mctx.fillStyle = '#ffd43b';
+      for (const ad of state.autoDrills) {
+        mctx.fillRect((ad.x / GRID) * w - 1, (ad.y / GRID) * h - 1, 3, 3);
+      }
+
+      // Landmarks on radar
+      for (const lm of WORLD_LANDMARKS) {
+        mctx.fillStyle = lm.color;
+        const lx = (lm.x / GRID) * w;
+        const ly = (lm.y / GRID) * h;
+        if (lm.kind === 'village') {
+          mctx.fillRect(lx - 2.5, ly - 2.5, 5, 5);
+        } else if (lm.kind === 'spire' || lm.kind === 'ruins') {
+          mctx.fillRect(lx - 1.5, ly - 3, 3, 6);
+          mctx.fillRect(lx - 3, ly - 1.5, 6, 3);
+        } else {
+          mctx.fillRect(lx - 1.5, ly - 1.5, 3, 3);
+        }
+      }
+
+      const bx = (state.ballX / GRID) * w;
+      const by = (state.ballY / GRID) * h;
+      mctx.strokeStyle = '#ffffff';
+      mctx.lineWidth = 1;
+      mctx.strokeRect(bx - 3, by - 3, 6, 6);
+      mctx.fillStyle = '#2ee59d';
+      mctx.fillRect(bx - 1.5, by - 1.5, 3, 3);
+
+      const coordsEl = document.getElementById('radar-coords');
+      if (coordsEl) coordsEl.textContent = `${Math.floor(state.ballX)},${Math.floor(state.ballY)}`;
+    }
+
+    // --- 11. HUD & MODALS ---
+    function getNextPlaytimeMilestone() {
+      for (const m of PLAYTIME_MILESTONES) {
+        if (!state.claimedPlaytime.includes(m.id)) return m;
+      }
+      return null;
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-cash').textContent = fmt(state.cash);
+      document.getElementById('hud-mined').textContent = state.mined.toLocaleString();
+      document.getElementById('hud-pct').textContent = `(${((state.mined / TOTAL_PIXELS) * 100).toFixed(2)}%)`;
+      document.getElementById('hud-zoom').textContent = `${zoom.toFixed(1)}x`;
+
+      const tool = getActiveToolObj();
+      document.getElementById('hud-tool').textContent = tool.name;
+
+      const statChip = document.getElementById('hud-stat-chip');
+      const repairBtn = document.getElementById('btn-repair-drill');
+      const panelRepairBtn = document.getElementById('btn-panel-repair');
+      const autoDigBtn = document.getElementById('btn-auto-dig');
+      const usesFuel = !!tool.isDrill;
+      const maxD = tool.durability || 300;
+      const curD = getCurrentToolDurability(tool);
+      const durPct = Math.max(0, Math.min(100, (curD / maxD) * 100));
+      if (state.griefFuelInfinite) state.fuel = state.maxFuel || 100;
+      const fuelPct = state.griefFuelInfinite ? 100 : Math.max(0, Math.min(100, ((state.fuel || 0) / (state.maxFuel || 100)) * 100));
+
+      if (statChip) {
+        if (usesFuel) {
+          statChip.className = 'text-[#2ee59d]';
+          statChip.innerHTML = `FUEL <span id="hud-fuel">${returningToBase ? 'RECHARGING' : Math.round(fuelPct) + '%'}</span> · DUR <span id="hud-durability">${Math.round(durPct)}%</span>`;
+        } else {
+          statChip.className = 'text-[#ff9f43]';
+          statChip.innerHTML = `DUR <span id="hud-durability">${returningToBase ? 'REPAIRING' : Math.round(durPct) + '%'}</span>`;
+        }
+      }
+      if (repairBtn) repairBtn.classList.toggle('hidden', !usesFuel || !!tool.isLaserGun);
+      if (panelRepairBtn) panelRepairBtn.classList.toggle('hidden', !usesFuel || !!tool.isLaserGun);
+
+      const panelDurWrap = document.getElementById('panel-dur-wrap');
+      const panelFuelWrap = document.getElementById('panel-fuel-wrap');
+      const panelDur = document.getElementById('panel-durability');
+      const panelDurFill = document.getElementById('panel-durability-fill');
+      const panelFuel = document.getElementById('panel-fuel');
+      const panelFuelFill = document.getElementById('panel-fuel-fill');
+      const panelBaseState = document.getElementById('panel-base-state');
+
+      if (panelDurWrap) panelDurWrap.classList.remove('hidden');
+      if (panelFuelWrap) panelFuelWrap.classList.toggle('hidden', !usesFuel);
+      if (panelDur) panelDur.textContent = `${Math.round(durPct)}%`;
+      if (panelDurFill) panelDurFill.style.width = `${durPct}%`;
+      if (panelFuel) panelFuel.textContent = `${Math.round(fuelPct)}%`;
+      if (panelFuelFill) panelFuelFill.style.width = `${fuelPct}%`;
+      if (panelBaseState) panelBaseState.textContent = returningToBase ? 'RECHARGING...' : 'FIELD';
+      if (autoDigBtn) {
+        autoDigBtn.textContent = state.autoDig ? 'AUTO [X]: ON' : 'AUTO [X]: OFF';
+      }
+
+      const laser = getEquippedLaser();
+      const laserBtn = document.getElementById('btn-laser-fire');
+      const laserFill = document.getElementById('hud-laser-fill');
+      const laserStatus = document.getElementById('hud-laser-status');
+      if (laserBtn && laserFill && laserStatus) {
+        if (!laser) {
+          laserBtn.textContent = 'LASER [L]';
+          laserFill.style.width = '0%';
+          laserStatus.textContent = 'LOCKED';
+        } else if (state.noLaserCooldown) {
+          laserFill.style.width = '100%';
+          laserBtn.textContent = 'FIRE [L]';
+          laserStatus.textContent = 'NO CD';
+        } else {
+          const rem = getLaserCooldownRemaining();
+          const pct = ((LASER_COOLDOWN_SEC - rem) / LASER_COOLDOWN_SEC) * 100;
+          laserFill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+          if (rem <= 0) {
+            laserBtn.textContent = 'FIRE [L]';
+            laserStatus.textContent = 'READY';
+          } else {
+            laserBtn.textContent = 'LASER [L]';
+            laserStatus.textContent = fmtTime(rem);
+          }
+        }
+      }
+
+      const adLabel = document.getElementById('hud-auto-drill-label');
+      if (adLabel) {
+        adLabel.textContent = `DRILLS (${state.autoDrills.length})`;
+      }
+
+      const doomBtn = document.getElementById('btn-doom-laser');
+      if (doomBtn) {
+        doomBtn.disabled = !!state.doomLaserUsed || (!state.infiniteCash && state.cash < DOOM_LASER_COST);
+        doomBtn.textContent = state.doomLaserUsed ? 'DOOM USED' : 'DOOM $500B';
+      }
+
+      const nextPt = getNextPlaytimeMilestone();
+      const ptTimer = document.getElementById('hud-playtime-timer');
+      if (ptTimer) {
+        const darkness = getNightDarkness();
+        const phaseTag = darkness > 0.55 ? 'NIGHT' : (darkness > 0.05 ? 'DUSK' : 'DAY');
+        if (nextPt) {
+          const remPt = Math.max(0, nextPt.mins * 60 - state.playtimeSec);
+          ptTimer.textContent = `${phaseTag} ${remPt <= 0 ? 'CLAIM!' : fmtTime(remPt)}`;
+        } else {
+          ptTimer.textContent = `${phaseTag} MAX`;
+        }
+      }
+
+      // Active potions
+      const potWrap = document.getElementById('hud-potions');
+      if (potWrap) {
+        const now = Date.now();
+        let badges = '';
+        POTIONS.forEach(p => {
+          const rem = Math.max(0, Math.ceil(((state.activePotions[p.id] || 0) - now) / 1000));
+          if (rem > 0) {
+            badges += `<span class="px-2 py-0.5 bg-[#171b31] border-2 text-xs font-bold" style="border-color:${p.color};color:${p.color}">${p.name.split(' ')[0]} ${rem}s</span>`;
+          }
+        });
+        potWrap.innerHTML = badges;
+      }
+
+      // Combo & Rebirth
+      const comboEl = document.getElementById('hud-combo');
+      if (comboEl) {
+        if (comboCount >= 5) {
+          comboEl.classList.remove('hidden');
+          comboEl.textContent = `COMBO x${getComboMult().toFixed(2)}`;
+        } else {
+          comboEl.classList.add('hidden');
+        }
+      }
+      const rbEl = document.getElementById('hud-rebirth');
+      if (rbEl) {
+        if (state.rebirths > 0) {
+          rbEl.classList.remove('hidden');
+          rbEl.textContent = `RB ${state.rebirths} (x${getRebirthMult().toFixed(1)})`;
+        } else {
+          rbEl.classList.add('hidden');
+        }
+      }
+
+      // Badges
+      const canClaimQuest = QUESTS.some(q => !state.claimedQuests.includes(q.id) && q.get(state) >= q.goal);
+      document.getElementById('badge-quests').classList.toggle('hidden', !canClaimQuest);
+
+      const dayMs = 24 * 60 * 60 * 1000;
+      const canDaily = (Date.now() - state.lastDailyTime) >= dayMs;
+      document.getElementById('badge-daily').classList.toggle('hidden', !canDaily);
+
+      const canPlaytime = PLAYTIME_MILESTONES.some(m => !state.claimedPlaytime.includes(m.id) && state.playtimeSec >= m.mins * 60);
+      document.getElementById('badge-playtime').classList.toggle('hidden', !canPlaytime);
+    }
+
+    function openModal(title, bodyHtml) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = bodyHtml;
+      document.getElementById('modal-overlay').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.add('hidden');
+    }
+
+    document.getElementById('modal-close').addEventListener('click', () => { playSfx('ui'); closeModal(); });
+    document.getElementById('modal-overlay').addEventListener('click', e => {
+      if (e.target.id === 'modal-overlay') closeModal();
+    });
+
+    window.buyTool = function(id) {
+      const t = PICKAXES[id];
+      if (!t || state.ownedTools.includes(id) || !spendCash(t.cost)) return;
+      state.ownedTools.push(id);
+      state.equippedNpcToolId = null;
+      state.equippedType = 'pickaxe';
+      state.equippedTool = id;
+      state.toolDurability[`pk_${id}`] = t.durability || 300;
+      playSfx('chest');
+      showToast(`Bought ${t.name}!`);
+      hydrateStaticIcons(); updateHUD(); saveGame(); openToolStoreModal('pickaxes');
+    };
+
+    function openUpdatesAndCodesModal() {
+      const codesHtml = `
+        <div class="p-3 bg-[#1f1a2c] border-4 border-[#ffd43b] space-y-2.5">
+          <div class="font-pixel text-[10px] text-[#ffd43b]">REDEEM CODES</div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="code-input" type="text" maxlength="24" placeholder="Enter code..."
+              class="flex-1 px-3 py-2 bg-[#090b14] border-2 border-[#38d9ff] text-white font-pixel text-[10px] uppercase focus:outline-none" />
+            <button onclick="redeemGameCode()" class="px-btn btn-emerald text-[10px] px-4 py-2 shrink-0">REDEEM</button>
+          </div>
+          <div id="code-feedback" class="text-sm font-bold text-[#2ee59d]"></div>
+          <div class="text-xs text-slate-300">
+            Promo Codes: <span class="text-[#38d9ff] font-bold">PIXEL10K</span>, <span class="text-[#ffd43b] font-bold">DRILLTIME</span>, <span class="text-[#e056fd] font-bold">RGBVOID</span>
+          </div>
+        </div>
+      `;
+
+      let logsHtml = `<div class="font-pixel text-[9px] text-[#38d9ff] pt-1">UPDATE LOGS</div>`;
+      UPDATE_LOGS.forEach(log => {
+        logsHtml += `
+          <div class="p-3 bg-[#101324] border-4 border-[#2c355c] space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-pixel text-[10px] text-white">${log.version}</span>
+              <span class="px-2 py-0.5 text-[8px] font-pixel bg-[#090b14] border-2" style="border-color:${log.color};color:${log.color}">${log.tag}</span>
+            </div>
+            <ul class="list-disc list-inside text-base text-slate-200 space-y-0.5">
+              ${log.items.map(it => `<li>${it}</li>`).join('')}
+            </ul>
+          </div>
+        `;
+      });
+
+      openModal('UPDATE LOGS & CODES', codesHtml + logsHtml);
+    }
+
+    window.redeemGameCode = function() {
+      const input = document.getElementById('code-input');
+      const feedback = document.getElementById('code-feedback');
+      const raw = (input ? input.value : '').trim().toUpperCase();
+      if (!raw) {
+        if (feedback) { feedback.className = 'text-sm font-bold text-[#ff5c77]'; feedback.textContent = 'Type a code first!'; }
+        return;
+      }
+
+      if (raw === 'GRIEF') {
+        state.infiniteCash = true;
+        state.griefFuelInfinite = true;
+        state.cash = 999999999999;
+        state.noLaserCooldown = true;
+        state.laserLastFiredSec = -999999;
+        state.ownedTools = PICKAXES.map(p => p.id);
+        state.ownedDrills = DRILLS.map(d => d.id);
+        state.ownedLaserGuns = LASER_GUNS.map(g => g.id);
+        state.ownedLasers = LASER_SHOOTERS.map(l => l.id);
+        state.torchLevel = 3;
+        state.fuel = state.maxFuel || 100;
+        PICKAXES.forEach(p => { state.toolDurability[`pk_${p.id}`] = p.durability; });
+        DRILLS.forEach(d => { state.toolDurability[`dr_${d.id}`] = d.durability; });
+        LASER_GUNS.forEach((g, i) => { state.toolDurability[`lg_${i}`] = 999999; });
+        state.equippedNpcToolId = null;
+        state.equippedType = 'drill';
+        state.equippedDrill = DRILLS.length - 1;
+        state.equippedLaserGun = LASER_GUNS.length - 1;
+        state.equippedLaser = LASER_SHOOTERS.length - 1;
+        state.laserAcquiredAtSec = Math.max(0, state.playtimeSec - 3600);
+        playSfx('chest');
+        showToast('GRIEF ACTIVATED: No Laser CD, All Tools, INF Money!');
+        if (feedback) {
+          feedback.className = 'text-sm font-bold text-[#ffd43b]';
+          feedback.textContent = 'GRIEF UNLOCKED: No laser cooldown, ALL tools & drills, INF money!';
+        }
+        hydrateStaticIcons();
+        updateHUD();
+        saveGame();
+        return;
+      }
+
+      const promo = PUBLIC_CODES[raw];
+      if (!promo) {
+        if (feedback) { feedback.className = 'text-sm font-bold text-[#ff5c77]'; feedback.textContent = `Unknown code: ${raw}`; }
+        return;
+      }
+
+      if (state.redeemedCodes.includes(raw)) {
+        if (feedback) { feedback.className = 'text-sm font-bold text-[#ff9f43]'; feedback.textContent = `Code ${raw} already redeemed!`; }
+        return;
+      }
+
+      state.redeemedCodes.push(raw);
+      if (!state.infiniteCash) state.cash += promo.cash;
+      if (promo.potion) {
+        state.activePotions[promo.potion] = Math.max(Date.now(), state.activePotions[promo.potion] || 0) + 60000;
+      }
+      playSfx('chest');
+      showToast(`Redeemed ${raw}! ${promo.desc}`);
+      if (feedback) {
+        feedback.className = 'text-sm font-bold text-[#2ee59d]';
+        feedback.textContent = `Redeemed ${raw}: ${promo.desc}`;
+      }
+      updateHUD();
+      saveGame();
+    };
+
+    function openMenuModal() {
+      openModal('GAME MENU', `
+        <div class="space-y-3">
+          <button onclick="openUpdatesAndCodesModal()" class="px-btn btn-amber w-full py-3 text-xs">UPDATE LOGS & CODES</button>
+          <button onclick="openMerchantModal()" class="px-btn btn-amber w-full py-3 text-xs">TRAVELING MERCHANT (TELEPORTERS & TORCHES)</button>
+          <button onclick="openEnchantsModal()" class="px-btn btn-magenta w-full py-3 text-xs">TOOL ENCHANTS</button>
+          <button onclick="saveGame(true)" class="px-btn btn-cyan w-full py-3 text-xs flex items-center justify-center gap-2">
+            <span class="w-4 h-4">${ICONS.save}</span> SAVE PROGRESS
+          </button>
+          <button onclick="confirmReset()" class="px-btn btn-coral w-full py-3 text-xs flex items-center justify-center gap-2">
+            <span class="w-4 h-4">${ICONS.trash}</span> RESET SAVE
+          </button>
+        </div>
+      `);
+    }
+
+    window.openMerchantModal = function() {
+      let html = `<div class="text-sm text-[#ffd43b] font-bold mb-2">Torch Light: ${getTorchRadiusPx()}px | Owned Teleporters: ${state.ownedTeleporters.length}</div>`;
+      MERCHANT_ITEMS.forEach(item => {
+        const isTp = item.kind === 'tp';
+        const ownedTp = isTp && state.ownedTeleporters.includes(item.id);
+        const torchLv = item.id === 'torch_1' ? 1 : item.id === 'torch_2' ? 2 : item.id === 'torch_3' ? 3 : 0;
+        const ownedTorch = !isTp && (state.torchLevel || 0) >= torchLv;
+        html += `
+          <div class="p-3 bg-[#101324] border-4 border-[#2c355c] flex items-center justify-between gap-3">
+            <div>
+              <div class="font-pixel text-[10px]" style="color:${item.color}">${item.name}</div>
+              <div class="text-base text-slate-300">${item.desc}</div>
+            </div>
+            ${isTp && ownedTp
+              ? `<button onclick="useTeleporter('${item.id}')" class="px-btn btn-cyan text-[10px] px-3 py-2 shrink-0">WARP</button>`
+              : ownedTorch
+                ? `<span class="text-[10px] font-pixel text-[#2ee59d] shrink-0">OWNED</span>`
+                : `<button onclick="buyMerchantItem('${item.id}')" ${canAfford(item.cost) ? '' : 'disabled'} class="px-btn btn-emerald text-[10px] px-3 py-2 shrink-0">$${fmt(item.cost)}</button>`
+            }
+          </div>`;
+      });
+      openModal('TRAVELING MERCHANT', html);
+    };
+
+    window.buyMerchantItem = function(id) {
+      const item = MERCHANT_ITEMS.find(x => x.id === id);
+      if (!item || !spendCash(item.cost)) return;
+      if (item.kind === 'tp') {
+        if (!state.ownedTeleporters.includes(item.id)) state.ownedTeleporters.push(item.id);
+        useTeleporter(item.id);
+      } else {
+        const lv = id === 'torch_1' ? 1 : id === 'torch_2' ? 2 : 3;
+        state.torchLevel = Math.max(state.torchLevel || 0, lv);
+        playSfx('chest');
+        showToast(`Equipped ${item.name}!`);
+        saveGame();
+        openMerchantModal();
+      }
+    };
+
+    window.useTeleporter = function(id) {
+      const item = MERCHANT_ITEMS.find(x => x.id === id && x.kind === 'tp');
+      if (!item) return;
+      state.ballX = item.targetX;
+      state.ballY = item.targetY;
+      mineCircleAt(item.targetX, item.targetY, 3.8, item.color, false, true);
+      playSfx('chest');
+      showToast(`Teleported via ${item.name}!`);
+      closeModal();
+      updateHUD();
+    };
+
+    window.openEnchantsModal = function() {
+      let html = '';
+      ENCHANTS.forEach(e => {
+        const lv = getEnchantLv(e.id);
+        const maxed = lv >= e.maxLv;
+        const cost = getEnchantCost(e);
+        html += `
+          <div class="p-3 bg-[#101324] border-4 border-[#2c355c] flex items-center justify-between gap-3">
+            <div>
+              <div class="font-pixel text-[10px]" style="color:${e.color}">${e.name} LV ${lv}/${e.maxLv}</div>
+              <div class="text-base text-slate-300">${e.desc}</div>
+            </div>
+            ${maxed
+              ? `<span class="text-[10px] font-pixel text-[#ffd43b] shrink-0">MAX</span>`
+              : `<button onclick="buyEnchant('${e.id}')" ${canAfford(cost) ? '' : 'disabled'} class="px-btn btn-magenta text-[10px] px-3 py-2 shrink-0">$${fmt(cost)}</button>`
+            }
+          </div>`;
+      });
+      openModal('ENCHANTS', html);
+    };
+
+    window.buyEnchant = function(id) {
+      const e = ENCHANTS.find(x => x.id === id);
+      if (!e) return;
+      const lv = getEnchantLv(id);
+      if (lv >= e.maxLv) return;
+      const cost = getEnchantCost(e);
+      if (!spendCash(cost)) return;
+      state.enchants[id] = lv + 1;
+      playSfx('chest');
+      showToast(`Upgraded ${e.name} to LV ${lv + 1}!`);
+      updateHUD();
+      saveGame();
+      openEnchantsModal();
+    };
+    window.equipTool = function(id) {
+      if (!state.ownedTools.includes(id)) return;
+      state.equippedNpcToolId = null;
+      state.equippedType = 'pickaxe';
+      state.equippedTool = id;
+      playSfx('ui');
+      hydrateStaticIcons(); updateHUD(); saveGame(); openToolStoreModal('pickaxes');
+    };
+
+    window.buyDrill = function(id) {
+      const d = DRILLS[id];
+      if (!d || state.ownedDrills.includes(id) || !spendCash(d.cost)) return;
+      state.ownedDrills.push(id);
+      state.equippedNpcToolId = null;
+      state.equippedType = 'drill';
+      state.equippedDrill = id;
+      state.toolDurability[`dr_${id}`] = d.durability || 1400;
+      playSfx('chest');
+      showToast(`Equipped ${d.name}!`);
+      hydrateStaticIcons(); updateHUD(); saveGame(); openToolStoreModal('drills');
+    };
+    window.equipDrill = function(id) {
+      if (!state.ownedDrills.includes(id)) return;
+      state.equippedNpcToolId = null;
+      state.equippedType = 'drill';
+      state.equippedDrill = id;
+      playSfx('ui');
+      hydrateStaticIcons(); updateHUD(); saveGame(); openToolStoreModal('drills');
+    };
+
+    window.buyLaserGun = function(id) {
+      const g = LASER_GUNS[id];
+      if (!g || state.ownedLaserGuns.includes(id) || !spendCash(g.cost)) return;
+      state.ownedLaserGuns.push(id);
+      state.equippedNpcToolId = null;
+      state.equippedType = 'laserGun';
+      state.equippedLaserGun = id;
+      state.toolDurability[`lg_${id}`] = 4500;
+      playSfx('chest');
+      showToast(`Equipped ${g.name}!`);
+      updateHUD(); saveGame(); openToolStoreModal('laserguns');
+    };
+    window.equipLaserGun = function(id) {
+      if (!state.ownedLaserGuns.includes(id)) return;
+      state.equippedNpcToolId = null;
+      state.equippedType = 'laserGun';
+      state.equippedLaserGun = id;
+      playSfx('ui');
+      updateHUD(); saveGame(); openToolStoreModal('laserguns');
+    };
+
+    window.buyLaser = function(id) {
+      const l = LASER_SHOOTERS[id];
+      if (!l || state.ownedLasers.includes(id) || !spendCash(l.cost)) return;
+      state.ownedLasers.push(id);
+      state.equippedLaser = id;
+      state.laserAcquiredAtSec = state.playtimeSec;
+      state.laserLastFiredSec = state.playtimeSec - LASER_COOLDOWN_SEC;
+      playSfx('chest');
+      showToast(`Equipped ${l.name}! Ready to fire!`);
+      updateHUD(); saveGame(); openLasersModal();
+    };
+    window.equipLaser = function(id) {
+      if (!state.ownedLasers.includes(id)) return;
+      state.equippedLaser = id;
+      playSfx('ui');
+      updateHUD(); saveGame(); openLasersModal();
+    };
+
+    window.deployAutoDrill = function() {
+      const cost = getAutoDrillCost();
+      if (!spendCash(cost)) return;
+      const ang = Math.random() * Math.PI * 2;
+      state.autoDrills.push({
+        x: Math.max(4, Math.min(GRID - 5, state.ballX + Math.cos(ang) * 3.5)),
+        y: Math.max(4, Math.min(GRID - 5, state.ballY + Math.sin(ang) * 3.5)),
+        angle: ang,
+        timer: 0.1,
+      });
+      playSfx('chest');
+      showToast(`Auto-Drill Bot #${state.autoDrills.length} deployed!`);
+      updateHUD();
+      saveGame();
+      if (!document.getElementById('modal-overlay').classList.contains('hidden')) {
+        openToolStoreModal('autodrill');
+      }
+    };
+
+    function openLasersModal() {
+      const lonMult = getLaserLongevityMult();
+      const rem = getLaserCooldownRemaining();
+      let html = `
+        <div class="p-3 bg-[#121c34] border-2 border-[#38d9ff] text-sm text-[#cbd5e1] flex flex-wrap items-center justify-between gap-2">
+          <div>Status: <b class="text-[#ffd43b]">${state.noLaserCooldown ? 'NO COOLDOWN (GRIEF)' : (rem <= 0 ? 'READY TO FIRE' : 'Recharging ' + fmtTime(rem))}</b></div>
+          <div>Longevity Power: <b class="text-[#e056fd]">x${lonMult.toFixed(2)}</b></div>
+        </div>
+        <div class="p-3 bg-[#2a091d] border-4 border-[#ff2a85] flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="font-pixel text-[10px] text-[#ff2a85]">DOOM LASER (ONE-TIME USE)</div>
+            <div class="text-base text-slate-200 leading-tight mt-0.5">Blasts a 500px-wide beam all the way past the map edge!</div>
+          </div>
+          <button onclick="fireDoomLaser()" ${state.doomLaserUsed || (!state.infiniteCash && state.cash < DOOM_LASER_COST) ? 'disabled' : ''} class="px-btn btn-coral text-[10px] px-3 py-2 shrink-0">
+            ${state.doomLaserUsed ? 'USED' : '$500B'}
+          </button>
+        </div>
+      `;
+      LASER_SHOOTERS.forEach(l => {
+        const owned = state.ownedLasers.includes(l.id);
+        const equipped = state.equippedLaser === l.id;
+        const canBuy = !owned && canAfford(l.cost);
+        const c = l.color === 'rgb' ? '#ff5c77' : l.color;
+        html += `
+          <div class="p-3 bg-[#101324] border-4 ${equipped ? 'border-[#e056fd]' : 'border-[#2c355c]'} flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 bg-[#171b31] border-2 border-white/40 flex items-center justify-center shrink-0 p-1.5">${ICONS.laser(c)}</div>
+              <div class="min-w-0">
+                <div class="font-pixel text-[10px] sm:text-xs text-white truncate">${l.name}</div>
+                <div class="text-base text-slate-300 leading-tight mt-0.5">${l.desc}</div>
+                <div class="text-sm text-[#e056fd] font-bold">LEN ${l.length} | WID ${l.beamWidth} | x${l.cashMult} BASE</div>
+              </div>
+            </div>
+            ${equipped
+              ? `<span class="text-[10px] font-pixel text-[#e056fd] shrink-0">EQUIPPED</span>`
+              : owned
+                ? `<button onclick="equipLaser(${l.id})" class="px-btn btn-cyan text-[10px] px-3 py-2 shrink-0">EQUIP</button>`
+                : `<button onclick="buyLaser(${l.id})" ${canBuy ? '' : 'disabled'} class="px-btn btn-emerald text-[10px] px-3 py-2 shrink-0">$${fmt(l.cost)}</button>`
+            }
+          </div>`;
+      });
+      openModal('OP LASER SHOOTERS (5M CD)', html);
+    }
+
+    function openPotionsModal() {
+      const now = Date.now();
+      let html = '';
+      POTIONS.forEach(p => {
+        const rem = Math.max(0, Math.ceil(((state.activePotions[p.id] || 0) - now) / 1000));
+        html += `
+          <div class="p-3 bg-[#101324] border-4 border-[#2c355c] flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 bg-[#171b31] border-2 border-white/40 flex items-center justify-center shrink-0 p-1.5">${ICONS.potion(p.color)}</div>
+              <div class="min-w-0">
+                <div class="font-pixel text-[10px] sm:text-xs text-white truncate">${p.name} ${rem > 0 ? `<span class="text-[#2ee59d]">(${rem}s)</span>` : ''}</div>
+                <div class="text-base text-slate-300 leading-tight mt-0.5">${p.desc}</div>
+              </div>
+            </div>
+            <button onclick="buyPotion('${p.id}')" ${canAfford(p.cost) ? '' : 'disabled'} class="px-btn btn-magenta text-[10px] px-3 py-2 shrink-0">$${fmt(p.cost)}</button>
+          </div>`;
+      });
+      openModal('POTIONS', html);
+    }
+    window.buyPotion = function(id) {
+      const p = POTIONS.find(x => x.id === id);
+      if (!p || !spendCash(p.cost)) return;
+      state.potionsUsed += 1;
+      state.activePotions[id] = Math.max(Date.now(), state.activePotions[id] || 0) + p.dur * 1000;
+      playSfx('chest');
+      showToast(`Drank ${p.name}!`);
+      updateHUD(); saveGame(); openPotionsModal();
+    };
+
+    function openQuestsModal() {
+      let html = '';
+      QUESTS.forEach(q => {
+        const val = Math.min(q.goal, q.get(state));
+        const claimed = state.claimedQuests.includes(q.id);
+        const ready = !claimed && val >= q.goal;
+        const pct = Math.floor((val / q.goal) * 100);
+        html += `
+          <div class="p-3 bg-[#101324] border-4 ${ready ? 'border-[#ffd43b]' : 'border-[#2c355c]'} space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="font-pixel text-[10px] text-white">${q.title}</div>
+                <div class="text-base text-slate-300">${q.desc} (${val.toLocaleString()}/${q.goal.toLocaleString()})</div>
+              </div>
+              ${claimed
+                ? `<span class="w-7 h-7 p-1 shrink-0">${ICONS.check}</span>`
+                : `<button onclick="claimQuest('${q.id}')" ${ready ? '' : 'disabled'} class="px-btn btn-emerald text-[10px] px-3 py-2 shrink-0">+$${fmt(q.reward)}</button>`
+              }
+            </div>
+            <div class="w-full h-3 bg-[#090b14] border-2 border-white/40">
+              <div class="h-full bg-[#38d9ff]" style="width:${pct}%"></div>
+            </div>
+          </div>`;
+      });
+      openModal('QUESTS', html);
+    }
+    window.claimQuest = function(id) {
+      const q = QUESTS.find(x => x.id === id);
+      if (!q || state.claimedQuests.includes(id) || q.get(state) < q.goal) return;
+      state.claimedQuests.push(id);
+      if (!state.infiniteCash) state.cash += q.reward;
+      playSfx('chest');
+      showToast(`Quest reward: +$${fmt(q.reward)}!`);
+      updateHUD(); saveGame(); openQuestsModal();
+    };
+
+    function openDailyModal() {
+      const dayMs = 24 * 60 * 60 * 1000;
+      const canClaim = (Date.now() - state.lastDailyTime) >= dayMs;
+      const nextDayIdx = state.dailyStreak % DAILY_REWARDS.length;
+      let html = `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">`;
+      DAILY_REWARDS.forEach((d, idx) => {
+        const isNext = idx === nextDayIdx;
+        html += `
+          <div class="p-3 bg-[#101324] border-4 ${isNext && canClaim ? 'border-[#2ee59d]' : 'border-[#2c355c]'} text-center space-y-1.5">
+            <div class="font-pixel text-[9px] text-[#ffd43b]">DAY ${d.day}</div>
+            <div class="w-8 h-8 mx-auto">${ICONS.gift}</div>
+            <div class="text-lg font-bold text-[#2ee59d]">${d.label}</div>
+            ${d.potion ? `<div class="text-xs text-[#e056fd] font-bold">+Potion</div>` : ''}
+          </div>`;
+      });
+      html += `</div>
+        <button onclick="claimDaily()" ${canClaim ? '' : 'disabled'} class="px-btn btn-emerald w-full py-3 text-xs mt-3">
+          ${canClaim ? `CLAIM DAY ${DAILY_REWARDS[nextDayIdx].day} REWARD` : 'ALREADY CLAIMED TODAY'}
+        </button>`;
+      openModal('DAILY REWARDS', html);
+    }
+    window.claimDaily = function() {
+      const dayMs = 24 * 60 * 60 * 1000;
+      if ((Date.now() - state.lastDailyTime) < dayMs) return;
+      const d = DAILY_REWARDS[state.dailyStreak % DAILY_REWARDS.length];
+      state.lastDailyTime = Date.now();
+      state.dailyStreak += 1;
+      if (!state.infiniteCash) state.cash += d.cash;
+      if (d.potion) state.activePotions[d.potion] = Math.max(Date.now(), state.activePotions[d.potion] || 0) + 60000;
+      playSfx('chest');
+      showToast(`Daily Reward: +${d.label}!`);
+      updateHUD(); saveGame(); openDailyModal();
+    };
+
+    function openPlaytimeModal() {
+      const minsPlayed = (state.playtimeSec / 60).toFixed(1);
+      let html = `<div class="text-base text-[#38d9ff] font-bold mb-2">Playtime: ${minsPlayed} min (${fmtTime(state.playtimeSec)})</div>`;
+      PLAYTIME_MILESTONES.forEach(m => {
+        const claimed = state.claimedPlaytime.includes(m.id);
+        const unlocked = state.playtimeSec >= m.mins * 60;
+        html += `
+          <div class="p-3 bg-[#101324] border-4 ${unlocked && !claimed ? 'border-[#ffd43b]' : 'border-[#2c355c]'} flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 shrink-0">${ICONS.gift}</div>
+              <div>
+                <div class="font-pixel text-[10px] text-white">${m.label}</div>
+                <div class="text-base text-[#2ee59d] font-bold">+$${fmt(m.cash)} ${m.potion ? '+ Potion' : ''}</div>
+              </div>
+            </div>
+            ${claimed
+              ? `<span class="w-7 h-7 p-1">${ICONS.check}</span>`
+              : `<button onclick="claimPlaytime('${m.id}')" ${unlocked ? '' : 'disabled'} class="px-btn btn-amber text-[10px] px-3 py-2">${unlocked ? 'CLAIM' : `${m.mins}m`}</button>`
+            }
+          </div>`;
+      });
+      openModal('PLAYTIME REWARDS (EVERY 5M)', html);
+    }
+    window.claimPlaytime = function(id) {
+      const m = PLAYTIME_MILESTONES.find(x => x.id === id);
+      if (!m || state.claimedPlaytime.includes(id) || state.playtimeSec < m.mins * 60) return;
+      state.claimedPlaytime.push(id);
+      if (!state.infiniteCash) state.cash += m.cash;
+      if (m.potion) state.activePotions[m.potion] = Math.max(Date.now(), state.activePotions[m.potion] || 0) + 60000;
+      playSfx('chest');
+      showToast(`Playtime Crate: +$${fmt(m.cash)}!`);
+      updateHUD(); saveGame(); openPlaytimeModal();
+    };
+
+    window.confirmReset = function() {
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+      state = defaultState();
+      initWorldPixels();
+      hydrateStaticIcons();
+      syncMusicButton();
+      updateHUD();
+      closeModal();
+      showToast('Save reset!');
+    };
+
+    function openExpeditionsModal() {
+      let html = `<div class="font-pixel text-[9px] text-[#38d9ff]">ENTERABLE CAVES (100M PIXEL GRID)</div>`;
+      WORLD_LANDMARKS.filter(l => l.kind === 'cave').forEach(c => {
+        html += `
+          <div class="p-3 bg-[#101324] border-4 border-[#2c355c] flex items-center justify-between gap-3">
+            <div>
+              <div class="font-pixel text-[10px] text-white">${c.name}</div>
+              <div class="text-base text-slate-300">${c.distLabel} • x${c.cashMult} Ore Cash</div>
+            </div>
+            <button onclick="warpToLandmark('${c.id}')" class="px-btn btn-cyan text-[10px] px-3 py-2">ENTER</button>
+          </div>`;
+      });
+      html += `<div class="font-pixel text-[9px] text-[#e879f9] pt-2">RUINS & SPIRES (ANCIENT BEACONS)</div>`;
+      WORLD_LANDMARKS.filter(l => l.kind === 'ruins' || l.kind === 'spire').forEach(s => {
+        html += `
+          <div class="p-3 bg-[#101324] border-4 border-[#2c355c] flex items-center justify-between gap-3">
+            <div>
+              <div class="font-pixel text-[10px]" style="color:${s.color}">${s.name}</div>
+              <div class="text-base text-slate-300">${s.distLabel} • ${s.desc || 'Landmark'}</div>
+            </div>
+            <button onclick="warpToLandmark('${s.id}')" class="px-btn btn-magenta text-[10px] px-3 py-2">WARP</button>
+          </div>`;
+      });
+      html += `<div class="font-pixel text-[9px] text-[#2ee59d] pt-2">KINGDOM SETTLEMENTS & NPC STORYLINES</div><div class="p-3 border-4 border-[#426b4b] bg-gradient-to-b from-[#183b35] to-[#14251f] text-center"><div class="text-2xl tracking-widest">♜　⌂　♜　⌂　♜</div><div class="font-pixel text-[9px] text-[#b7f7c8] mt-2">TRAILS • SHOPS • ANCIENT SHRINES</div><div class="text-sm text-[#d1fae5] mt-1">Visit settlements, speak with their residents and complete multi-stage relic quests.</div></div>`;
+      WORLD_LANDMARKS.filter(l => l.kind === 'village').forEach(v => {
+        const q = NPC_QUESTS.find(x => x.villageId === v.id);
+        const claimed = q && state.claimedNpcQuests.includes(q.id);
+        const ready = q && !claimed && q.check(state);
+        html += `
+          <div class="p-3 bg-[#101324] border-4 border-[#2ee59d] space-y-2">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <div class="font-pixel text-[10px]" style="color:${v.color}">${v.name}</div>
+                <div class="text-base text-slate-200">${v.npc ? `NPC: <b>${v.npc}</b> — ${q ? q.desc : ''}` : `${v.distLabel} • ${v.desc || ''}`}</div>
+                ${q ? `<div class="text-sm text-[#ffd43b]">Reward: ${q.rewardName}</div>` : ''}
+              </div>
+              <button onclick="warpToLandmark('${v.id}')" class="px-btn btn-slate text-[10px] px-3 py-2 shrink-0">TRAVEL</button>
+            </div>
+            ${q ? (claimed
+              ? `<button onclick="equipNpcTool('${q.id}')" class="px-btn btn-cyan w-full py-1.5 text-[9px]">EQUIP ${q.rewardName.toUpperCase()}</button>`
+              : `<button onclick="claimNpcQuest('${q.id}')" ${ready ? '' : 'disabled'} class="px-btn btn-emerald w-full py-1.5 text-[9px]">${ready ? 'CLAIM REWARD' : 'QUEST INCOMPLETE'}</button>`
+            ) : ''}
+          </div>`;
+      });
+      if (state.mined >= TOTAL_PIXELS) {
+        html += `<div class="mt-3 p-3 border-4 border-[#86efac] bg-gradient-to-b from-[#173c2d] to-[#0d211b] space-y-2">
+          <div class="font-pixel text-[10px] text-[#bbf7d0]">✦ THE ANCIENT FOREST — UNSEALED ✦</div>
+          <div class="text-sm text-[#dcfce7]">The 100,000,000-pixel world is complete. A hidden path opens beyond the old mining boundary.</div>
+          <button onclick="openAncientForest()" class="px-btn btn-emerald w-full py-2 text-[10px]">ENTER THE ANCIENT FOREST</button>
+        </div>`;
+      } else {
+        html += `<div class="mt-3 p-3 border-4 border-[#426b4b] bg-[#10231d] space-y-1">
+          <div class="font-pixel text-[10px] text-[#86efac]">THE ANCIENT FOREST — SEALED</div>
+          <div class="text-sm text-slate-300">Finish mining all 100,000,000 pixels to reveal a secret forest beyond the map.</div>
+          <div class="h-2 bg-[#263b31] border border-[#86efac]"><div class="h-full bg-[#4ade80]" style="width:${Math.min(100, (state.mined / TOTAL_PIXELS) * 100)}%"></div></div>
+          <div class="text-xs text-[#bbf7d0]">${fmt(state.mined)} / ${fmt(TOTAL_PIXELS)} PIXELS MINED</div>
+        </div>`;
+      }
+      openModal('CAVES, RUINS & ZELDA VILLAGES', html);
+    }
+
+
+    window.openAncientForest = function() {
+      if (state.mined < TOTAL_PIXELS) {
+        showToast('The forest path opens after 100,000,000 pixels!');
+        return;
+      }
+      const forestQuests = NPC_QUESTS.filter(q => q.villageId === 'ancient_forest');
+      let html = `<div class="p-4 border-4 border-[#4ade80] bg-gradient-to-b from-[#163d2c] via-[#102d25] to-[#0b1b19] space-y-3">
+        <div class="text-center">
+          <div class="text-3xl tracking-[0.25em]">♣　✦　♣</div>
+          <div class="font-pixel text-[11px] text-[#bbf7d0] mt-2">THE ANCIENT FOREST</div>
+          <div class="text-sm text-[#d1fae5] mt-2">Beyond the edge of the mined world, a forgotten woodland glows with old magic.</div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="p-2 bg-[#173b2d] border-2 border-[#386b4d]"><div class="text-xl">♠</div><div class="text-[10px] text-[#bbf7d0]">ELDER TREES</div></div>
+          <div class="p-2 bg-[#173b2d] border-2 border-[#386b4d]"><div class="text-xl">✧</div><div class="text-[10px] text-[#bbf7d0]">FAIRY GLOW</div></div>
+          <div class="p-2 bg-[#173b2d] border-2 border-[#386b4d]"><div class="text-xl">⌂</div><div class="text-[10px] text-[#bbf7d0]">HIDDEN SHRINE</div></div>
+        </div>
+        <div class="font-pixel text-[9px] text-[#86efac]">FOREST RESIDENTS & LEGENDARY QUESTS</div>`;
+      forestQuests.forEach(q => {
+        const claimed = state.claimedNpcQuests.includes(q.id);
+        const ready = !claimed && q.check(state);
+        html += `<div class="p-3 bg-[#10251e] border-4 border-[#386b4d] space-y-2">
+          <div class="font-pixel text-[10px] text-[#bbf7d0]">${q.npc}</div>
+          <div class="font-pixel text-[9px] text-[#fef08a]">${q.title}</div>
+          <div class="text-sm text-slate-200">${q.dialogue}</div>
+          <div class="text-xs text-[#86efac]">REWARD: ${q.rewardName}</div>
+          <button onclick="${claimed ? `equipNpcTool('${q.id}')` : `claimNpcQuest('${q.id}')`}" ${(!claimed && !ready) ? 'disabled' : ''} class="px-btn ${claimed ? 'btn-cyan' : 'btn-emerald'} w-full py-2 text-[9px]">${claimed ? 'EQUIP ' + q.rewardName.toUpperCase() : (ready ? 'CLAIM RELIC' : 'QUEST INCOMPLETE')}</button>
+        </div>`;
+      });
+      html += `<button onclick="openExpeditionsModal()" class="px-btn btn-slate w-full py-2 text-[9px]">RETURN TO KINGDOM MAP</button></div>`;
+      openModal('THE ANCIENT FOREST', html);
+    };
+
+    window.warpToLandmark = function(id) {
+      const lm = WORLD_LANDMARKS.find(x => x.id === id);
+      if (!lm) return;
+      state.ballX = lm.x;
+      state.ballY = lm.y;
+      mineCircleAt(lm.x, lm.y, 4.5, lm.color, false, true);
+      playSfx('chest');
+      showToast(`Arrived at ${lm.name}!`);
+      closeModal();
+      updateHUD();
+    };
+
+    window.claimNpcQuest = function(id) {
+      const q = NPC_QUESTS.find(x => x.id === id);
+      if (!q || state.claimedNpcQuests.includes(id) || !q.check(state)) return;
+      state.claimedNpcQuests.push(id);
+      state.equippedNpcToolId = q.id;
+      state.toolDurability[`npc_${q.id}`] = q.rewardDurability;
+      playSfx('chest');
+      showToast(`Unlocked ${q.rewardName}!`);
+      saveGame();
+      if (q.villageId === 'ancient_forest') openAncientForest(); else openExpeditionsModal();
+    };
+
+    window.equipNpcTool = function(id) {
+      if (!state.claimedNpcQuests.includes(id)) return;
+      state.equippedNpcToolId = id;
+      playSfx('ui');
+      showToast('Equipped Zelda Relic!');
+      updateHUD();
+      saveGame();
+    };
+
+    let repairGameTimer = null;
+    let repairProgress = 25;
+    let repairBarPos = 50;
+    let repairBarVel = 0;
+    let repairZonePos = 45;
+    let repairZoneDir = 1;
+    let repairZoneWidth = 24;
+    let repairTimeLeft = 6;
+    let repairTotalTime = 6;
+    let repairHolding = false;
+    let repairTargetId = null;
+
+    function openRepairMinigame(targetTool = null) {
+      const tool = targetTool || getActiveToolObj();
+      if (!tool.isDrill || tool.isLaserGun) {
+        showToast('Only drills use the Fisch repair minigame!');
+        return;
+      }
+      const drillId = typeof tool.id === 'number' ? tool.id : 0;
+      repairTargetId = drillId;
+      const safeTitle = String(tool.name || 'DRILL').replace(/[`$]/g, '').toUpperCase();
+
+      repairTotalTime = 5 + drillId * 2.2;
+      repairTimeLeft = repairTotalTime;
+      repairProgress = 25;
+      repairBarPos = 42;
+      repairBarVel = 0;
+      repairZonePos = 35;
+      repairZoneDir = 1;
+      repairZoneWidth = Math.max(14, 26 - drillId * 2);
+      repairHolding = false;
+
+      openModal('FISCH REPAIR: ' + safeTitle, `
+        <div class="space-y-3 text-center">
+          <div class="text-sm text-slate-200">
+            Hold <b class="text-[#ffd43b]">HOLD / SPACE</b> to keep the <b class="text-[#38d9ff]">CYAN BAR</b> inside the <b class="text-[#2ee59d]">GREEN ZONE</b> until <b class="text-[#ffd43b]">100%</b>!
+            <div class="text-xs text-[#ff5c77] font-bold mt-1">WARNING: Failing or running out of time LOSES THE DRILL!</div>
+          </div>
+          <div class="relative w-full h-12 bg-[#090b14] border-4 border-white overflow-hidden">
+            <div id="fisch-zone" class="absolute top-0 bottom-0 bg-[#2ee59d]/40 border-x-2 border-[#2ee59d]" style="left:${repairZonePos}%;width:${repairZoneWidth}%"></div>
+            <div id="fisch-bar" class="absolute top-0 bottom-0 w-7 bg-[#38d9ff] border-2 border-white" style="left:${repairBarPos}%"></div>
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-bold">
+              <span class="text-[#ffd43b]">REPAIR <span id="fisch-prog-txt">25%</span></span>
+              <span class="text-[#38d9ff]">TIME <span id="fisch-time-txt">${repairTimeLeft.toFixed(1)}s</span></span>
+            </div>
+            <div class="w-full h-3 bg-[#090b14] border-2 border-white/60 overflow-hidden">
+              <div id="fisch-prog-fill" class="h-full bg-[#2ee59d]" style="width:25%"></div>
+            </div>
+          </div>
+          <button id="btn-fisch-hold" class="px-btn btn-cyan w-full py-3 text-xs">HOLD TO REEL / WELD</button>
+        </div>
+      `);
+
+      const holdBtn = document.getElementById('btn-fisch-hold');
+      const setHold = v => { repairHolding = v; };
+      const onWinPointerUp = () => setHold(false);
+      if (holdBtn) {
+        holdBtn.addEventListener('pointerdown', () => setHold(true));
+        window.addEventListener('pointerup', onWinPointerUp);
+      }
+      const onKeyDown = e => { if (e.code === 'Space') repairHolding = true; };
+      const onKeyUp = e => { if (e.code === 'Space') repairHolding = false; };
+      window.addEventListener('keydown', onKeyDown);
+      window.addEventListener('keyup', onKeyUp);
+
+      if (repairGameTimer) clearInterval(repairGameTimer);
+      const stepMs = 30;
+      repairGameTimer = setInterval(() => {
+        const zoneEl = document.getElementById('fisch-zone');
+        const barEl = document.getElementById('fisch-bar');
+        const progTxt = document.getElementById('fisch-prog-txt');
+        const timeTxt = document.getElementById('fisch-time-txt');
+        const progFill = document.getElementById('fisch-prog-fill');
+        if (!zoneEl || !barEl || document.getElementById('modal-overlay').classList.contains('hidden')) {
+          clearInterval(repairGameTimer);
+          repairGameTimer = null;
+          window.removeEventListener('pointerup', onWinPointerUp);
+          window.removeEventListener('keydown', onKeyDown);
+          window.removeEventListener('keyup', onKeyUp);
+          return;
+        }
+
+        const dt = stepMs / 1000;
+        repairTimeLeft -= dt;
+
+        const zoneSpeed = 16 + drillId * 5.5;
+        repairZonePos += repairZoneDir * zoneSpeed * dt;
+        if (Math.random() < 0.03) repairZoneDir *= -1;
+        if (repairZonePos <= 2) { repairZonePos = 2; repairZoneDir = 1; }
+        if (repairZonePos >= 98 - repairZoneWidth) { repairZonePos = 98 - repairZoneWidth; repairZoneDir = -1; }
+
+        const accel = repairHolding ? 155 : -135;
+        repairBarVel = (repairBarVel + accel * dt) * 0.92;
+        repairBarPos = Math.max(0, Math.min(93, repairBarPos + repairBarVel * dt));
+
+        const overlap = repairBarPos + 7 >= repairZonePos && repairBarPos <= repairZonePos + repairZoneWidth;
+        if (overlap) {
+          repairProgress = Math.min(100, repairProgress + (24 + drillId * 1.5) * dt);
+        } else {
+          repairProgress = Math.max(0, repairProgress - (18 + drillId * 2.2) * dt);
+        }
+
+        zoneEl.style.left = `${repairZonePos}%`;
+        zoneEl.style.width = `${repairZoneWidth}%`;
+        barEl.style.left = `${repairBarPos}%`;
+        if (progTxt) progTxt.textContent = `${Math.floor(repairProgress)}%`;
+        if (timeTxt) timeTxt.textContent = `${Math.max(0, repairTimeLeft).toFixed(1)}s`;
+        if (progFill) progFill.style.width = `${repairProgress}%`;
+
+        if (repairProgress >= 100) {
+          clearInterval(repairGameTimer);
+          repairGameTimer = null;
+          window.removeEventListener('pointerup', onWinPointerUp);
+          window.removeEventListener('keydown', onKeyDown);
+          window.removeEventListener('keyup', onKeyUp);
+          state.toolDurability[tool.key] = tool.durability || 1400;
+          playSfx('chest');
+          showToast(`${tool.name} repaired!`);
+          updateHUD(); saveGame(); closeModal();
+        } else if (repairTimeLeft <= 0 || repairProgress <= 0) {
+          clearInterval(repairGameTimer);
+          repairGameTimer = null;
+          window.removeEventListener('pointerup', onWinPointerUp);
+          window.removeEventListener('keydown', onKeyDown);
+          window.removeEventListener('keyup', onKeyUp);
+          state.ownedDrills = state.ownedDrills.filter(id => id !== repairTargetId);
+          delete state.toolDurability[`dr_${repairTargetId}`];
+          if (state.equippedType === 'drill' && state.equippedDrill === repairTargetId) {
+            state.equippedDrill = state.ownedDrills.length > 0 ? state.ownedDrills[state.ownedDrills.length - 1] : -1;
+            state.equippedType = state.equippedDrill >= 0 ? 'drill' : 'pickaxe';
+          }
+          playSfx('nuke');
+          showToast(`FAILED! You lost ${tool.name}!`);
+          hydrateStaticIcons(); updateHUD(); saveGame(); closeModal();
+        }
+      }, stepMs);
+    }
+
+    // Bind dock & title buttons
+    document.getElementById('btn-repair-drill').addEventListener('click', () => {
+      ensureAudio();
+      openRepairMinigame();
+    });
+    document.getElementById('btn-panel-repair').addEventListener('click', () => {
+      ensureAudio();
+      openRepairMinigame();
+    });
+    document.getElementById('btn-back-to-base').addEventListener('click', () => {
+      ensureAudio();
+      teleportBackToBase('Teleported back to BASE! Fuel recharged.');
+      updateHUD();
+    });
+
+    document.getElementById('btn-auto-dig').addEventListener('click', () => {
+      ensureAudio();
+      state.autoDig = !state.autoDig;
+      showToast(state.autoDig ? 'Auto-Dig ON' : 'Auto-Dig OFF');
+      updateHUD();
+      saveGame();
+    });
+
+    document.getElementById('btn-laser-fire').addEventListener('click', () => {
+      ensureAudio();
+      fireOpLaserShooter();
+    });
+
+    document.getElementById('btn-doom-laser').addEventListener('click', () => {
+      ensureAudio();
+      fireDoomLaser();
+    });
+
+    document.getElementById('btn-nuke').addEventListener('click', () => {
+      ensureAudio();
+      detonateNuke();
+    });
+
+    document.getElementById('btn-rebirth').addEventListener('click', () => {
+      ensureAudio();
+      const cost = getRebirthCost();
+      if (!state.infiniteCash && state.cash < cost) {
+        showToast(`Need $${fmt(cost)} to Rebirth!`);
+        return;
+      }
+      if (!state.infiniteCash) state.cash = 0;
+      state.rebirths += 1;
+      state.autoDrills = [];
+      state.ballX = 500;
+      state.ballY = 500;
+      state.fuel = state.maxFuel || 100;
+      playSfx('chest');
+      showToast(`REBIRTH ${state.rebirths}! Multiplier x${getRebirthMult().toFixed(1)}`);
+      updateHUD();
+      saveGame();
+    });
+
+    document.getElementById('btn-best-upgrade').addEventListener('click', () => {
+      ensureAudio();
+      let bestPick = null;
+      for (const p of PICKAXES) {
+        if (!state.ownedTools.includes(p.id) && canAfford(p.cost)) bestPick = p;
+      }
+      let bestDrill = null;
+      for (const d of DRILLS) {
+        if (!state.ownedDrills.includes(d.id) && canAfford(d.cost)) bestDrill = d;
+      }
+      if (bestDrill && (!bestPick || bestDrill.cost >= bestPick.cost)) {
+        window.buyDrill(bestDrill.id);
+        return;
+      }
+      if (bestPick) {
+        window.buyTool(bestPick.id);
+        return;
+      }
+      showToast('No affordable upgrade yet!');
+    });
+
+    document.querySelectorAll('.dock-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ensureAudio();
+        playSfx('ui');
+        const m = btn.dataset.modal;
+        if (m === 'shop') openToolStoreModal('pickaxes');
+        else if (m === 'tools') openToolStoreModal('all');
+        else if (m === 'drills') openToolStoreModal('drills');
+        else if (m === 'lasers') openLasersModal();
+        else if (m === 'expeditions') openExpeditionsModal();
+        else if (m === 'potions') openPotionsModal();
+        else if (m === 'quests') openQuestsModal();
+        else if (m === 'daily') openDailyModal();
+        else if (m === 'playtime') openPlaytimeModal();
+        else if (m === 'updates') openUpdatesAndCodesModal();
+        else if (m === 'menu') openMenuModal();
+      });
+    });
+
+    document.getElementById('btn-play').addEventListener('click', () => {
+      ensureAudio();
+      if (state.music) startBgmLoop();
+      playSfx('chest');
+      gameStarted = true;
+      document.getElementById('title-screen').classList.add('hidden');
+      document.getElementById('hud-top').classList.remove('hidden');
+      document.getElementById('hud-base-left').classList.remove('hidden');
+      document.getElementById('hud-fuel-dur-right').classList.remove('hidden');
+      document.getElementById('hud-dock').classList.remove('hidden');
+      document.getElementById('hud-dock-labels').classList.remove('hidden');
+    });
+
+    document.getElementById('btn-title-daily').addEventListener('click', () => {
+      ensureAudio();
+      playSfx('ui');
+      openDailyModal();
+    });
+
+    // Versioned, defensive saves. Keep one previous snapshot so a damaged
+    // localStorage entry never destroys the player's last good run.
+    const BACKUP_SAVE_KEY = SAVE_KEY + ':backup';
+    let lastSaveAt = 0;
+    let saveStatusTimer = null;
+
+    function setSaveStatus(message, color = '#2ee59d') {
+      const el = document.getElementById('save-status');
+      if (!el) return;
+      el.textContent = message;
+      el.style.color = color;
+      clearTimeout(saveStatusTimer);
+      if (message === 'SAVED') {
+        saveStatusTimer = setTimeout(() => { el.textContent = 'SAVE: READY'; }, 2200);
+      }
+    }
+
+    function saveGame(manual = false) {
+      try {
+        const current = localStorage.getItem(SAVE_KEY);
+        if (current) localStorage.setItem(BACKUP_SAVE_KEY, current);
+        const payload = {
+          saveVersion: 2,
+          savedAt: Date.now(),
+          state
+        };
+        localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+        lastSaveAt = Date.now();
+        setSaveStatus('SAVED');
+        if (manual) showToast('Game saved safely!');
+        return true;
+      } catch (e) {
+        setSaveStatus('SAVE FAILED', '#ff5c77');
+        if (manual) showToast('Save failed — browser storage may be full.');
+        return false;
+      }
+    }
+
+    function decodeSave(raw) {
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      // Backwards compatibility with the original game's plain-state saves.
+      const savedState = parsed && parsed.state && typeof parsed.state === 'object'
+        ? parsed.state
+        : parsed;
+      if (!savedState || typeof savedState !== 'object' || Array.isArray(savedState)) return null;
+      return savedState;
+    }
+
+    function loadGame() {
+      let loaded = null;
+      try {
+        loaded = decodeSave(localStorage.getItem(SAVE_KEY));
+      } catch (e) {
+        setSaveStatus('SAVE DAMAGED — RESTORING', '#ff9f43');
+      }
+      if (!loaded) {
+        try {
+          loaded = decodeSave(localStorage.getItem(BACKUP_SAVE_KEY));
+          if (loaded) setSaveStatus('BACKUP RESTORED', '#ff9f43');
+        } catch (e) {}
+      }
+      if (!loaded) return;
+
+      const defaults = defaultState();
+      state = { ...defaults, ...loaded };
+      if (state.griefFuelInfinite) state.fuel = state.maxFuel || 100;
+      // Guard important numeric fields against malformed or stale save data.
+      const numericFields = [
+        'cash', 'mined', 'fuel', 'durability', 'rebirths', 'playtimeSec',
+        'ballX', 'ballY', 'dayCycleSec', 'dailyStreak'
+      ];
+      for (const key of numericFields) {
+        if (!Number.isFinite(Number(state[key]))) state[key] = defaults[key];
+        else state[key] = Number(state[key]);
+      }
+      state.ballX = Math.max(4, Math.min(GRID - 5, state.ballX));
+      state.ballY = Math.max(4, Math.min(GRID - 5, state.ballY));
+      if (isSolid(state.ballX, state.ballY)) {
+        state.ballX = 500;
+        state.ballY = 500;
+      }
+      // Ensure collection fields remain usable even after older saves.
+      for (const key of ['ownedPickaxes', 'ownedDrills', 'ownedLasers', 'ownedTeleporters', 'claimedQuests']) {
+        if (!Array.isArray(state[key])) state[key] = defaults[key];
+      }
+      for (const key of ['enchants', 'activePotions']) {
+        if (!state[key] || typeof state[key] !== 'object' || Array.isArray(state[key])) state[key] = defaults[key];
+      }
+    }
+
+    // Save immediately when a tab is backgrounded or the page is closed.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') saveGame(false);
+    });
+    window.addEventListener('pagehide', () => saveGame(false));
+
+    // --- 12. INIT ---
+    initWorldPixels();
+    loadGame();
+    resize();
+    worldCtx.putImageData(worldImg, 0, 0);
+    hydrateStaticIcons();
+    syncMusicButton();
+    updateHUD();
+    setInterval(() => { if (gameStarted) saveGame(false); }, 8000);
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
