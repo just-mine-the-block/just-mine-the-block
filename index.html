@@ -2049,7 +2049,7 @@ button:focus-visible,.btn:focus-visible,input:focus-visible{outline:2px solid #f
       <div class="ticket-signature-line"><span id="ticketSignature">YOUR SIGNATURE</span><span class="ticket-seal">A</span></div>
       <div class="ticket-bottomline"><span>EST. MMXXVI</span><span id="ticketStatus">UNSIGNED · AWAITING SIGNATURE</span><span>NO. 000001</span></div>
     </section>
-    <div class="ticket-enter-hint" id="ticketEnterHint">Sign your ticket to unlock the palace entrance.</div>
+    <div class="ticket-enter-hint" id="ticketEnterHint">Sign your ticket, or enter as a guest.</div>
     <button class="btn btn-gold title-play-btn" onclick="enterPalace()">Enter Palace</button>
     <div class="title-games-row"><span>Slots</span><span>Blackjack</span><span>Roulette</span><span>Baccarat</span><span>Golden Crash</span><span>Velvet Bar</span></div>
   </div>
@@ -4550,14 +4550,6 @@ function restoreGoldenTicket() {
   if (hint) hint.textContent = `Welcome back, ${name}. Your ticket is ready.`;
 }
 function enterPalace() {
-  const signedName = localStorage.getItem('aurelia_golden_ticket_name');
-  if (!signedName) {
-    const field = document.getElementById('ticketGuestName');
-    if (field) { field.focus(); field.scrollIntoView({behavior:'smooth',block:'center'}); }
-    const hint = document.getElementById('ticketEnterHint');
-    if (hint) hint.textContent = 'Please sign your golden ticket before entering.';
-    return;
-  }
   initAudio();
   SFX.pour();
   document.getElementById('titleScreen').classList.add('hidden');
